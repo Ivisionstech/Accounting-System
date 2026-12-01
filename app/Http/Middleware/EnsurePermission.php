@@ -26,6 +26,15 @@ class EnsurePermission
             return redirect('/login')->withErrors(['email' => 'This account is inactive.']);
         }
 
+        // Temporary password wala user pehle apna password badle
+        if ($user && $user->must_change_password) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Change your password first.'], 423);
+            }
+
+            return redirect('/password/change');
+        }
+
         if (!$user || !$user->hasPermission($permission)) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'You do not have access to this.'], 403);

@@ -115,14 +115,18 @@ function applySidebarLogo() {
     var icon = document.getElementById('sidebarIcon');
     if (!img || !icon) { return; }
 
+    var title = document.getElementById('sidebarTitle');
+
     if (BRAND.logo) {
         img.src = BRAND.logo;
         img.style.display = 'block';
         icon.style.display = 'none';
+        if (title) { title.style.display = 'none'; }   // logo ho to naam nahi dikhana
     } else {
         img.removeAttribute('src');
         img.style.display = 'none';
         icon.style.display = '';
+        if (title) { title.style.display = ''; }
     }
 }
 
@@ -173,3 +177,33 @@ function applyCurrency() {
 }
 
 document.addEventListener('DOMContentLoaded', applyCurrency);
+
+// ---------- Tareekh aur waqt: Settings ke Date format / Time format ke mutabiq ----------
+// s = "2026-11-09" (ya usse shuru hone wali koi bhi tareekh). Samajh na aaye to jaisi hai waisi wapas.
+function formatDate(s) {
+    if (!s) { return ''; }
+
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));
+    if (!m) { return String(s); }
+
+    var f = (window.APP_SETTINGS && window.APP_SETTINGS.dateFormat) || 'DD-MM-YYYY';
+
+    if (f === 'YYYY-MM-DD') { return m[1] + '-' + m[2] + '-' + m[3]; }
+    if (f === 'MM-DD-YYYY') { return m[2] + '-' + m[3] + '-' + m[1]; }
+
+    return m[3] + '-' + m[2] + '-' + m[1];
+}
+
+// d = JavaScript ki Date. 12 ghante (02:30 PM) ya 24 ghante (14:30)
+function formatTime(d) {
+    var f = String((window.APP_SETTINGS && window.APP_SETTINGS.timeFormat) || '12');
+    var h = d.getHours();
+    var min = ('0' + d.getMinutes()).slice(-2);
+
+    if (f.indexOf('24') === 0) { return ('0' + h).slice(-2) + ':' + min; }
+
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+
+    return ('0' + h).slice(-2) + ':' + min + ' ' + ap;
+}

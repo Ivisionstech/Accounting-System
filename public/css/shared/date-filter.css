@@ -153,3 +153,5 @@
 @media (max-width: 700px) {
     .fb-range { flex-wrap: wrap; height: auto; padding: 8px 10px; }
 }
+/* Icon hata diya: chevron ka size wapas chhota */
+.fb-trigger > i.fb-chev:first-child { font-size: 10px; color: var(--muted); }

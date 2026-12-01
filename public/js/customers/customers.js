@@ -57,9 +57,11 @@ function balanceOf(c) {
     return b;
 }
 
-// Total still unpaid on this customer's invoices
+// Total still to receive: unpaid invoices, but never more than the customer's balance
+// (an advance received through General Entry already covers part of it)
 function unpaidTotal(c) {
-    return round2(c.invoices.reduce(function (s, i) { return s + (i.balance || 0); }, 0));
+    var invoices = round2(c.invoices.reduce(function (s, i) { return s + (i.balance || 0); }, 0));
+    return round2(Math.min(invoices, Math.max(balanceOf(c), 0)));
 }
 
 function usedPercent(c) {
@@ -289,7 +291,8 @@ function openPanel(id, keepTab) {
     }
     c.ledger.forEach(function (e) {
         running += e.debit - e.credit;
-        ledgerRows += '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.desc) + '</td>' +
+        ledgerRows += '<tr><td>' + esc(fd(e.date)) + '</td><td><div style="font-weight:600;">' + esc(e.title || e.desc) + '</div>' +
+            (e.detail ? '<div style="color:var(--muted);font-size:12px;margin-top:2px;">' + esc(e.detail) + '</div>' : '') + '</td>' +
             '<td class="r">' + (e.debit ? money(e.debit) : '-') + '</td>' +
             '<td class="r">' + (e.credit ? money(e.credit) : '-') + '</td>' +
             '<td class="r">' + money(running) + (running < 0 ? ' Cr' : '') + '</td></tr>';
@@ -300,7 +303,7 @@ function openPanel(id, keepTab) {
     var invRows = '';
     c.invoices.forEach(function (i) {
         var cls = i.status === 'Paid' ? 'b-green' : (i.status === 'Partial' ? 'b-amber' : 'b-red');
-        invRows += '<tr><td>' + esc(i.no) + '</td><td>' + esc(i.date) + '</td><td class="r">' + money(i.amount) + '</td><td class="r"><span class="badge ' + cls + '">' + i.status + '</span></td></tr>';
+        invRows += '<tr><td>' + esc(i.no) + '</td><td>' + esc(fd(i.date)) + '</td><td class="r">' + money(i.amount) + '</td><td class="r"><span class="badge ' + cls + '">' + i.status + '</span></td></tr>';
     });
     if (!invRows) invRows = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No invoices yet.</td></tr>';
 
@@ -331,7 +334,7 @@ function openPanel(id, keepTab) {
             '</div>' +
             '<div class="p-pane" id="pane-ledger">' +
                 '<table class="mini-table"><thead><tr><th>Date</th><th>Details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody>' + ledgerRows + '</tbody></table>' +
-                '<p style="font-size:11px;color:var(--muted);margin-top:10px;">Debit = invoice created. Credit = payment received or returned. Cr = we owe them.</p>' +
+                '<p style="font-size:11px;color:var(--muted);margin-top:10px;">Debit = invoice created or money paid to them. Credit = payment or advance received. Cr = we owe them.</p>' +
             '</div>' +
             '<div class="p-pane" id="pane-invoices">' +
                 '<table class="mini-table"><thead><tr><th>No</th><th>Date</th><th class="r">Amount</th><th class="r">Status</th></tr></thead><tbody>' + invRows + '</tbody></table>' +
@@ -538,6 +541,9 @@ var STATEMENT_CSS =
     '.st-doc{background:#fff;color:#0f172a;padding:28px;font-family:"Segoe UI",Arial,sans-serif;font-size:13px;line-height:1.5;border-radius:8px;}' +
     '.st-doc .st-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0f766e;padding-bottom:14px;margin-bottom:18px;}' +
     '.st-doc .st-co{font-size:20px;font-weight:700;color:#0f766e;}' +
+    '.st-doc .st-main{font-weight:600;color:#0f172a;}' +
+    '.st-doc .st-sub{color:#64748b;font-size:11.5px;margin-top:2px;line-height:1.4;}' +
+    '.st-doc .st-dc{font-size:10px;font-weight:600;color:#64748b;margin-left:4px;letter-spacing:.3px;}' +
     '.st-doc .st-small{color:#64748b;font-size:12px;line-height:1.6;}' +
     '.st-doc .st-title{font-size:22px;font-weight:700;letter-spacing:2px;text-align:right;}' +
     '.st-doc .st-cust{background:#f1f5f9;border-radius:8px;padding:12px 14px;margin-bottom:16px;line-height:1.6;}' +
@@ -588,14 +594,44 @@ function inStatementRange(e, range) {
     return true;
 }
 
-function statementRow(date, desc, debit, credit, running) {
-    return '<tr><td>' + esc(date) + '</td><td>' + esc(desc) + '</td>' +
-        '<td class="r">' + (debit ? money(debit) : '-') + '</td>' +
-        '<td class="r">' + (credit ? money(credit) : '-') + '</td>' +
-        '<td class="r">' + money(running) + (running < 0 ? ' Cr' : '') + '</td></tr>';
+function statementRow(date, desc, debit, credit, running, sub) {
+    // Amount ke sath chhota Dr / Cr: Dr = customer ne dena hai, Cr = customer ko wapas dena hai
+    var dc = function (label) { return '<span class="st-dc">' + label + '</span>'; };
+    var bal = money(Math.abs(running)) + (running > 0 ? dc('Dr') : (running < 0 ? dc('Cr') : ''));
+
+    return '<tr><td>' + esc(fd(date)) + '</td><td><div class="st-main">' + esc(desc) + '</div>' +
+        (sub ? '<div class="st-sub">' + esc(sub) + '</div>' : '') + '</td>' +
+        '<td class="r">' + (debit ? money(debit) + dc('Dr') : '-') + '</td>' +
+        '<td class="r">' + (credit ? money(credit) + dc('Cr') : '-') + '</td>' +
+        '<td class="r">' + bal + '</td></tr>';
 }
 
 // range khali ho to poora statement, warna sirf chuni hui From - To ki entries
+// Tareekh Settings ke date format mein
+function fd(s) { return typeof formatDate === 'function' ? formatDate(s) : s; }
+
+// Company ki chhoti lines: address, phone / WhatsApp, email / website, registration number
+function contactLines(co) {
+    var lines = [];
+    if (co.address) { lines.push(esc(co.address)); }
+
+    var l2 = [];
+    var phone = co.contact_phone || co.phone;
+    if (phone) { l2.push(esc(phone)); }
+    if (co.whatsapp) { l2.push('WhatsApp ' + esc(co.whatsapp)); }
+    if (l2.length) { lines.push(l2.join(' &middot; ')); }
+
+    var l3 = [];
+    var mail = co.contact_email || co.email;
+    if (mail) { l3.push(esc(mail)); }
+    if (co.website) { l3.push(esc(co.website)); }
+    if (l3.length) { lines.push(l3.join(' &middot; ')); }
+
+    if (co.registration_number) { lines.push('Reg # ' + esc(co.registration_number)); }
+
+    return lines.join('<br>');
+}
+
 function statementHtml(c, co, range) {
     range = range || {};
     var running = c.opening;
@@ -616,7 +652,7 @@ function statementHtml(c, co, range) {
         totalDebit += e.debit;
         totalCredit += e.credit;
         shown++;
-        rows += statementRow(e.date, e.desc, e.debit, e.credit, running);
+        rows += statementRow(e.date, e.title || e.desc, e.debit, e.credit, running, e.detail);
     });
 
     if (!shown) {
@@ -632,9 +668,9 @@ function statementHtml(c, co, range) {
     return '<div class="st-doc">' +
         '<div class="st-top">' +
             '<div><div class="st-co">' + esc(co.name || 'Your Company') + '</div>' +
-                '<div class="st-small">' + esc(co.address || '') + '<br>' + esc(co.phone || '') + '</div></div>' +
+                '<div class="st-small">' + contactLines(co) + '</div></div>' +
             '<div><div class="st-title">STATEMENT</div>' +
-                '<div class="st-small" style="text-align:right;">Date: ' + localToday() + '</div>' +
+                '<div class="st-small" style="text-align:right;">Date: ' + fd(localToday()) + '</div>' +
                 (hasRange ? '<div class="st-small" style="text-align:right;"><b>Period: ' + esc(range.label) + '</b></div>' : '') +
             '</div>' +
         '</div>' +
@@ -645,7 +681,7 @@ function statementHtml(c, co, range) {
             '<tbody>' + rows + '</tbody></table>' +
         '<div style="margin-top:12px;text-align:right;color:#64748b;font-size:12px;">Total debit: <b>' + money(totalDebit) + '</b> &nbsp;|&nbsp; Total credit: <b>' + money(totalCredit) + '</b></div>' +
         '<div class="st-close">' + closing + '</div>' +
-        '<div class="st-note">Debit = invoice created. Credit = payment received. Cr = we owe the customer.</div>' +
+        '<div class="st-note">Dr (debit) = invoice created, customer owes us. Cr (credit) = payment received. Balance Cr = we owe the customer.</div>' +
     '</div>';
 }
 

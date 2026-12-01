@@ -8,7 +8,7 @@
     function todayStr() { return toStr(new Date()); }
     function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return toStr(d); }
     function diffDays(a, b) { return Math.round((parse(a) - parse(b)) / 86400000); }
-    function fmt(s) { return parse(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
+    function fmt(s) { if (typeof formatDate === 'function') { return formatDate(s); } return parse(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
     function round2(n) { return Math.round(n * 100) / 100; }
 
     function money(n) {

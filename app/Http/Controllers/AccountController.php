@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\GeneralVoucherLine;
+use App\Services\GeneralParties;
 use App\Models\AccountTransaction;
 use App\Models\Expense;
 use App\Models\User;
@@ -80,6 +82,25 @@ class AccountController extends Controller
         $expenseCats = Expense::whereIn('id', $all->where('source_type', 'expense')->pluck('source_id')->filter()->unique())
             ->pluck('category', 'id');
 
+        // General Entry ki rows: voucher number aur "kis ke saath" (baqi lines ke naam)
+        $generalNo = [];
+        $generalWith = [];
+        $lineIds = $all->where('source_type', 'general_line')->pluck('source_id')->filter()->unique();
+
+        if ($lineIds->isNotEmpty()) {
+            $mine = GeneralVoucherLine::with('voucher')->whereIn('id', $lineIds)->get()->keyBy('id');
+            $siblings = GeneralVoucherLine::whereIn('voucher_id', $mine->pluck('voucher_id')->unique())->get()->groupBy('voucher_id');
+            $names = GeneralParties::names($siblings->flatten());
+
+            foreach ($mine as $id => $line) {
+                $generalNo[$id] = $line->voucher ? $line->voucher->number() : '';
+                $generalWith[$id] = $siblings->get($line->voucher_id, collect())
+                    ->filter(function ($x) use ($line) { return $x->id !== $line->id && !($x->party_type === 'account' && $x->party_id === $line->party_id); })
+                    ->map(function ($x) use ($names) { return $names[$x->party_type . ':' . $x->party_id] ?? ''; })
+                    ->filter()->unique()->take(3)->implode(', ');
+            }
+        }
+
         $running = (float) $account->opening;
         $opening = $running;
         $in = 0.0;
@@ -114,7 +135,8 @@ class AccountController extends Controller
                 'reference' => $t->reference ?? '',
                 'note' => $t->note ?? '',
                 'source' => $t->source_type ?? '',
-                'category' => $t->source_type === 'expense' ? ($expenseCats[$t->source_id] ?? '') : '',
+                'category' => $t->source_type === 'expense' ? ($expenseCats[$t->source_id] ?? '') : ($t->source_type === 'general_line' ? ($generalNo[$t->source_id] ?? '') : ''),
+                'party' => $t->source_type === 'general_line' ? ($generalWith[$t->source_id] ?? '') : '',
                 'by' => $t->created_by ? ($names[$t->created_by] ?? '') : '',
                 'balance' => $running,
                 'deletable' => in_array($t->kind, ['deposit', 'withdraw', 'transfer'], true),
@@ -547,6 +569,10 @@ class AccountController extends Controller
     {
         if ($entry->kind === 'transfer' && $entry->transfer_key) {
             return $this->undoTransfer($entry);
+        }
+
+        if ($entry->kind === 'general') {
+            return $this->fail('This is a General Entry. Delete it from General Entries History.', 'entry');
         }
 
         if (!in_array($entry->kind, ['deposit', 'withdraw'], true)) {

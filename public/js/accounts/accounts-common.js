@@ -11,6 +11,7 @@
     function money(n) { return formatMoney(n); }
 
     function fmt(s) {
+        if (typeof formatDate === 'function') { return formatDate(s); }
         var p = s.split('-');
         return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }
@@ -19,7 +20,7 @@
         return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    var KIND = { deposit: 'Money added', withdraw: 'Money taken out', payment_in: 'Payment received', payment_out: 'Payment made', expense: 'Expense', adjustment: 'Cash count adjustment', transfer: 'Transfer' };
+    var KIND = { deposit: 'Money added', withdraw: 'Money taken out', payment_in: 'Payment received', payment_out: 'Payment made', expense: 'Expense', adjustment: 'Cash count adjustment', transfer: 'Transfer', general: 'General entry' };
     // ---------- Laravel se baat karne wala helper ----------
     function api(method, url, body) {
         return fetch(url, {

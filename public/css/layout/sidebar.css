@@ -36,15 +36,15 @@
     flex-shrink: 0;
 }
 
-/* Upload kiya hua logo: "A" icon ke barabar size, chahe image kitni bhi badi ho */
+/* Upload kiya hua logo: poora dikhta hai (chaura ho ya lamba), sirf sidebar se bahar nahi jata */
 #sidebarLogo,
 .logo-img {
-    width: 36px;
-    height: 36px;
-    max-width: 36px;
-    max-height: 36px;
-    flex-shrink: 0;
-    border-radius: 10px;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 58px;
+    flex-shrink: 1;
+    border-radius: 6px;
     object-fit: contain;
 }
 

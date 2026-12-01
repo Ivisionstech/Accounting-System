@@ -106,4 +106,26 @@ class AuthController extends Controller
 
         return redirect('/');
     }
+    
+    public function showForcePassword(Request $request)
+    {
+        if (!$request->user()->must_change_password) {
+            return redirect('/');
+        }
+
+        return view('auth.change-password');
+    }
+
+    public function forcePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => 'required|current_password',
+            'password' => UserController::newPasswordRules(),
+        ], UserController::passwordMessages());
+
+        $request->user()->update(['password' => $data['password'], 'must_change_password' => false]);
+        AuditLog::record('password_changed', $request->user(), $request->user()->name . ' set a new password');
+
+        return redirect('/');
+    }
 }

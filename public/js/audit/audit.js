@@ -11,6 +11,10 @@
 
     function fmtWhen(iso) {
         var d = new Date(iso);
+        if (typeof formatDate === 'function' && typeof formatTime === 'function') {
+            var day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+            return formatDate(day) + ', ' + formatTime(d);
+        }
         return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
             d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }
@@ -60,6 +64,25 @@
         '</tr>';
     }
 
+    var userBox = null;   // "Everyone" wala selector (users aane par banta hai)
+
+    var actionBox = FilterSelect.create({
+        mount: $('auAction'),
+        icon: 'fa-bolt',
+        allLabel: 'All actions',
+        options: [
+            { value: '', label: 'All actions' },
+            { value: 'created', label: 'Added' },
+            { value: 'updated', label: 'Changed' },
+            { value: 'deleted', label: 'Deleted' },
+            { value: 'login', label: 'Logged in' },
+            { value: 'logout', label: 'Logged out' },
+            { value: 'password_reset', label: 'Password reset' },
+            { value: 'password_changed', label: 'Password changed' }
+        ],
+        onChange: function (v) { state.action = v; reset(); }
+    });
+
     function load() {
         var params = new URLSearchParams();
         params.set('page', state.page);
@@ -70,10 +93,16 @@
             .then(function (data) {
                 pages = data.pages;
 
-                if (!$('auUser').options.length) {
-                    $('auUser').innerHTML = '<option value="">Everyone</option>' + data.users.map(function (u) {
-                        return '<option value="' + u.id + '">' + esc(u.name) + '</option>';
-                    }).join('');
+                if (!userBox) {
+                    userBox = FilterSelect.create({
+                        mount: $('auUser'),
+                        icon: 'fa-user',
+                        allLabel: 'Everyone',
+                        options: [{ value: '', label: 'Everyone' }].concat(data.users.map(function (u) {
+                            return { value: String(u.id), label: esc(u.name) };
+                        })),
+                        onChange: function (v) { state.user = v; reset(); }
+                    });
                 }
 
                 $('auRows').innerHTML = data.data.length
@@ -94,16 +123,14 @@
         clearTimeout(timer);
         timer = setTimeout(reset, 300);
     });
-    $('auUser').addEventListener('change', function () { state.user = this.value; reset(); });
-    $('auAction').addEventListener('change', function () { state.action = this.value; reset(); });
     $('auFrom').addEventListener('change', function () { state.from = this.value; reset(); });
     $('auTo').addEventListener('change', function () { state.to = this.value; reset(); });
 
     $('auClear').addEventListener('click', function () {
         state = { page: 1, q: '', user: '', action: '', from: '', to: '' };
         $('auSearch').value = '';
-        $('auUser').value = '';
-        $('auAction').value = '';
+        if (userBox) { userBox.setValue(''); }
+        actionBox.setValue('');
         $('auFrom').value = '';
         $('auTo').value = '';
         load();

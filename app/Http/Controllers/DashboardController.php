@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Purchase;
 use App\Models\Vendor;
+use App\Services\PartyBalance;
 use App\Support\Profit;
 use Carbon\Carbon;
 
@@ -67,10 +68,12 @@ class DashboardController extends Controller
         }
 
         // ----- Receivable and payable -----
-        $customerBalance = function ($c) {
-            return $c->opening
-                + $c->invoices->sum(function ($i) { return $i->total(); })
-                - $c->invoices->sum(function ($i) { return $i->paidAmount(); });
+        // General Entry (customer/vendor se jurti) bhi balance mein shamil hai
+        $customerOnAccount = PartyBalance::deltaAll('customer');
+        $vendorOnAccount = PartyBalance::deltaAll('vendor');
+
+        $customerBalance = function ($c) use ($customerOnAccount) {
+            return PartyBalance::customerBalance($c, $customerOnAccount[$c->id] ?? 0);
         };
 
         $receivable = 0;
@@ -82,8 +85,7 @@ class DashboardController extends Controller
 
         $payable = 0;
         foreach ($vendors as $v) {
-            $openingLeft = max($v->opening - $v->payments->sum('amount'), 0);
-            $payable += $openingLeft + $v->purchases->sum(function ($p) { return $p->balance(); });
+            $payable += max(PartyBalance::vendorBalance($v, $vendorOnAccount[$v->id] ?? 0), 0);
         }
 
         // ----- Expenses by category (this month) -----

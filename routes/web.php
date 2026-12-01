@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CompanySettingController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\NotificationController;
 use App\Models\CompanySetting;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\VendorController;
@@ -16,6 +18,9 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdvisorController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\GeneralEntryController;
+use App\Http\Controllers\PosController;
+use App\Http\Controllers\DayBookController;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,8 +43,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/profile/password', [UserController::class, 'changePassword']);
 
+    // Temporary password wala user pehli dafa yahan aata hai
+    Route::get('/password/change', [AuthController::class, 'showForcePassword']);
+    Route::post('/password/change', [AuthController::class, 'forcePassword']);
+
     // Har logged in user ko chahiye (sidebar badge, item pickers, company info)
     Route::get('/company/info', [CompanySettingController::class, 'info']);
+    Route::get('/search', [SearchController::class, 'search']);
+    Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/inventory/summary', [InventoryController::class, 'summary']);
     Route::get('/inventory/options', [InventoryController::class, 'options']);
     Route::get('/accounts/options', [AccountController::class, 'options']);
@@ -106,28 +117,65 @@ Route::middleware('auth')->group(function () {
         Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
     });
 
-        // ---------- Cash and Bank ----------
-        Route::middleware('can.module:accounts')->group(function () {
-            Route::get('/cash', function () {
-                return view('pages.cash.cash');
-            });
-            Route::get('/cash/data', [AccountController::class, 'cash']);
-            Route::put('/cash/opening', [AccountController::class, 'cashOpening']);
-            Route::post('/cash/adjust', [AccountController::class, 'cashAdjust']);
-            Route::post('/cash/transfer', [AccountController::class, 'transfer']);
-            Route::put('/cash/rule', [AccountController::class, 'cashRule']);
-    
-            Route::get('/banks', function () {
-                return view('pages.banks.banks');
-            });
-            Route::get('/banks/list', [AccountController::class, 'banks']);
-            Route::post('/banks', [AccountController::class, 'storeBank']);
-            Route::put('/banks/{account}', [AccountController::class, 'updateBank']);
-            Route::get('/banks/{account}/data', [AccountController::class, 'bankData']);
-    
-            Route::post('/accounts/{account}/entry', [AccountController::class, 'entry']);
-            Route::delete('/account-entries/{entry}', [AccountController::class, 'destroyEntry']);
+    // ---------- Cash and Bank ----------
+    Route::middleware('can.module:accounts')->group(function () {
+        Route::get('/cash', function () {
+            return view('pages.cash.cash');
         });
+        Route::get('/cash/data', [AccountController::class, 'cash']);
+        Route::put('/cash/opening', [AccountController::class, 'cashOpening']);
+        Route::post('/cash/adjust', [AccountController::class, 'cashAdjust']);
+        Route::post('/cash/transfer', [AccountController::class, 'transfer']);
+        Route::put('/cash/rule', [AccountController::class, 'cashRule']);
+
+        Route::get('/banks', function () {
+            return view('pages.banks.banks');
+        });
+        Route::get('/banks/list', [AccountController::class, 'banks']);
+        Route::post('/banks', [AccountController::class, 'storeBank']);
+        Route::put('/banks/{account}', [AccountController::class, 'updateBank']);
+        Route::get('/banks/{account}/data', [AccountController::class, 'bankData']);
+
+        Route::post('/accounts/{account}/entry', [AccountController::class, 'entry']);
+        Route::delete('/account-entries/{entry}', [AccountController::class, 'destroyEntry']);
+    });
+
+    // ---------- General Transactions ----------
+    Route::middleware('can.module:accounting')->group(function () {
+        Route::get('/general-entry', function () {
+            return view('pages.general.entry');
+        });
+        Route::get('/general-history', function () {
+            return view('pages.general.history');
+        });
+        Route::get('/general/meta', [GeneralEntryController::class, 'meta']);
+        Route::get('/general/party', [GeneralEntryController::class, 'party']);
+        Route::post('/general/vouchers', [GeneralEntryController::class, 'store']);
+        Route::get('/general/history', [GeneralEntryController::class, 'history']);
+        Route::get('/general/history/export', [GeneralEntryController::class, 'export']);
+        Route::delete('/general/vouchers/{voucher}', [GeneralEntryController::class, 'destroy']);
+    });
+
+    // ---------- Point of Sale ----------
+    Route::middleware('can.module:pos')->group(function () {
+        Route::get('/pos', function () {
+            return view('pages.pos.pos');
+        });
+        Route::get('/pos/data', [PosController::class, 'data']);
+        Route::get('/pos/customer/{customer}', [PosController::class, 'customer']);
+        Route::get('/pos/today', [PosController::class, 'today']);
+        Route::post('/pos/sales', [PosController::class, 'sale']);
+        Route::get('/pos/sales/{no}', [PosController::class, 'show']);
+        Route::delete('/pos/sales/{no}', [PosController::class, 'void']);
+    });
+
+    // ---------- Day Book ----------
+    Route::middleware('can.module:daybook')->group(function () {
+        Route::get('/day-book', function () {
+            return view('pages.daybook.daybook');
+        });
+        Route::get('/day-book/data', [DayBookController::class, 'data']);
+    });
 
     // ---------- Reports ----------
     Route::middleware('can.module:reports')->group(function () {

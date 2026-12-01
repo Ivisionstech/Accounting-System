@@ -9,6 +9,7 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/shared/select-picker.js') }}"></script>
 <script src="{{ asset('js/inventory/inventory.js') }}"></script>
 @endpush
 
@@ -215,7 +216,7 @@
 
 <aside class="vd-side" id="ivSide" aria-hidden="true">
     <div class="vd-side-head">
-        <h3>Product Details</h3>
+        <h3 id="ivSideTitle">Product Details</h3>
         <button type="button" class="vd-close" id="ivClose"><i class="fa-solid fa-xmark"></i></button>
     </div>
 

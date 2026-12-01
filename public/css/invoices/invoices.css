@@ -139,3 +139,6 @@
 .item-row .it-price[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .item-row .it-price::-webkit-inner-spin-button,
 .item-row .it-price::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* POS se bani invoice ki chhoti pehchan */
+.pos-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--main-soft); color: var(--main); font-size: 10.5px; font-weight: 800; letter-spacing: .4px; vertical-align: middle; }

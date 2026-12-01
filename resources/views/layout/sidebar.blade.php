@@ -14,8 +14,15 @@
     </a>
     @endif
 
-    @if ($me->hasPermission('sales'))
+    @if ($me->hasPermission('sales') || $me->hasPermission('pos'))
     <p class="menu-title">Sales</p>
+    @endif
+    @if ($me->hasPermission('pos'))
+    <a href="/pos" class="menu-link {{ request()->is('pos') ? 'active' : '' }}">
+        <i class="fa-solid fa-cash-register"></i> Point of Sale
+    </a>
+    @endif
+    @if ($me->hasPermission('sales'))
     <a href="/invoices" class="menu-link {{ request()->is('invoices') ? 'active' : '' }}">
         <i class="fa-solid fa-file-invoice"></i> Invoices
     </a>
@@ -48,8 +55,23 @@
     </a>
     @endif
 
-    @if ($me->hasPermission('expenses') || $me->hasPermission('reports') || $me->hasPermission('accounts'))
+    @if ($me->hasPermission('accounting'))
+    <p class="menu-title">General Transactions</p>
+    <a href="/general-entry" class="menu-link {{ request()->is('general-entry') ? 'active' : '' }}">
+        <i class="fa-solid fa-pen-to-square"></i> General Entry
+    </a>
+    <a href="/general-history" class="menu-link {{ request()->is('general-history') ? 'active' : '' }}">
+        <i class="fa-solid fa-clock-rotate-left"></i> Entries History
+    </a>
+    @endif
+
+    @if ($me->hasPermission('expenses') || $me->hasPermission('reports') || $me->hasPermission('accounts') || $me->hasPermission('daybook'))
     <p class="menu-title">Accounting</p>
+    @endif
+    @if ($me->hasPermission('daybook'))
+    <a href="/day-book" class="menu-link {{ request()->is('day-book') ? 'active' : '' }}">
+        <i class="fa-solid fa-book-open"></i> Day Book
+    </a>
     @endif
     @if ($me->hasPermission('accounts'))
     <a href="/cash" class="menu-link {{ request()->is('cash') ? 'active' : '' }}">

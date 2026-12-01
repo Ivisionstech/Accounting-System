@@ -7,20 +7,48 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Account;
 use App\Services\AccountLedger;
+use App\Services\PartyBalance;
+use App\Models\GeneralVoucherLine;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
     public function index()
     {
-        $customers = Customer::with('invoices.items', 'invoices.payments')->latest()->get()->map(function ($c) {
+        // General Entry ki lines jo customer par hain
+        $general = GeneralVoucherLine::tableReady()
+            ? GeneralVoucherLine::with('voucher')->where('party_type', 'customer')->get()->groupBy('party_id')
+            : collect();
+
+        $customers = Customer::with('invoices.items', 'invoices.payments.account')->latest()->get()->map(function ($c) use ($general) {
             $ledger = [];
             $invoiceList = [];
-    
+
+            foreach ($general->get($c->id, collect()) as $line) {
+                $got = $line->debit > 0;   // debit = customer ne hamein diya
+                $no = $line->voucher ? $line->voucher->number() : 'General entry';
+
+                // Humne customer ko diya (credit) = uska lena barhta hai (ledger ka Debit). Usne diya = kam hota hai (Credit)
+                $ledger[] = [
+                    'date' => $line->voucher ? $line->voucher->date : null,
+                    'desc' => ($got ? 'Payment received' : 'Money given') . ' (' . $no . ')',
+                    'title' => $got ? 'Payment received from ' . $c->name : 'Money given to ' . $c->name,
+                    'detail' => $this->generalSummary($line, $no),
+                    'debit' => $got ? 0 : (float) $line->credit,
+                    'credit' => $got ? (float) $line->debit : 0,
+                    'order' => 1,
+                ];
+            }
+
             foreach ($c->invoices as $inv) {
+                // POS ki sale statement mein alag pehchani jaye, status (Paid / Partial / Unpaid) ke saath
+                $isPos = str_starts_with((string) $inv->no, 'POS-');
+
                 $ledger[] = [
                     'date' => $inv->date,
-                    'desc' => 'Invoice ' . $inv->no,
+                    'desc' => ($isPos ? 'POS Sale ' : 'Invoice ') . $inv->no,
+                    'title' => ($isPos ? 'POS Sale to ' : 'Sale Invoice to ') . $c->name,
+                    'detail' => trim($inv->no . ' - ' . $this->itemsSummary($inv) . ' - ' . $inv->status(), ' -'),
                     'debit' => $inv->total(),
                     'credit' => 0,
                     'order' => 0,
@@ -30,6 +58,8 @@ class CustomerController extends Controller
                     $ledger[] = [
                         'date' => $p->date,
                         'desc' => 'Payment received (' . $inv->no . ')',
+                        'title' => 'Payment received from ' . $c->name,
+                        'detail' => $this->paymentSummary($p, $inv),
                         'debit' => 0,
                         'credit' => $p->amount,
                         'order' => 1,
@@ -57,6 +87,73 @@ class CustomerController extends Controller
         });
     
         return response()->json($customers);
+    }
+
+    // Statement ke liye chhoti line: kya becha gaya, jaise "2 x Rice, 1 x Flour +2 more"
+    private function itemsSummary($inv): string
+    {
+        $items = $inv->items;
+
+        if ($items->isEmpty()) {
+            return '';
+        }
+
+        $parts = $items->take(3)->map(function ($i) {
+            $qty = rtrim(rtrim(number_format((float) $i->qty, 2, '.', ''), '0'), '.');
+
+            $text = $qty . ' x ' . mb_strimwidth((string) $i->name, 0, 40, '...');
+
+            // Invoice banate waqt jo description likhi thi wo bracket mein
+            if (!empty($i->description)) {
+                $text .= ' (' . mb_strimwidth((string) $i->description, 0, 60, '...') . ')';
+            }
+
+            return $text;
+        })->all();
+
+        $text = implode(', ', $parts);
+
+        if ($items->count() > 3) {
+            $text .= ' +' . ($items->count() - 3) . ' more';
+        }
+
+        return $text;
+    }
+
+    private function generalSummary($line, string $no): string
+    {
+        $parts = [$no];
+
+        if ($line->voucher && !empty($line->voucher->reference)) {
+            $parts[] = 'Ref ' . $line->voucher->reference;
+        }
+
+        if (!empty($line->description)) {
+            $parts[] = $line->description;
+        }
+
+        return implode(' - ', $parts);
+    }
+
+    // Payment ki chhoti line: invoice number, tareeqa aur reference (agar save ho)
+    private function paymentSummary($p, $inv): string
+    {
+        $parts = [$inv->no];
+
+        if (trim((string) $p->method) !== '') {
+            $parts[] = trim((string) $p->method);
+        }
+
+        // Bank ho to bank ka naam bhi (Cash ke saath naam dohrane ki zaroorat nahi)
+        if ($p->account && $p->account->type !== 'cash' && !empty($p->account->name)) {
+            $parts[] = $p->account->name;
+        }
+
+        if (!empty($p->reference)) {
+            $parts[] = 'Ref ' . $p->reference;
+        }
+
+        return implode(' - ', $parts);
     }
 
     public function store(Request $request)
@@ -111,6 +208,14 @@ class CustomerController extends Controller
 
         if ($totalDue <= 0) {
             return response()->json(['message' => 'This customer has no unpaid invoices.'], 422);
+        }
+
+        // Agar customer ka advance (General Entry) pehle se jama hai to utna kam wasool ho sakta hai
+        $balance = PartyBalance::customerBalance($customer, PartyBalance::delta('customer', $customer->id));
+        $totalDue = round(min($totalDue, $balance), 2);
+
+        if ($totalDue <= 0) {
+            return response()->json(['message' => 'This customer has nothing left to pay (advance already received).'], 422);
         }
 
         $data = $request->validate([

@@ -6,6 +6,7 @@
     function money(n) { return formatMoney(n); }
 
     function fmt(s) {
+        if (typeof formatDate === 'function') { return formatDate(s); }
         var p = s.split('-');
         return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }

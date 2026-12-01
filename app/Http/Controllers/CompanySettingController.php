@@ -71,6 +71,12 @@ class CompanySettingController extends Controller
             'name' => $c->company_name ?? '',
             'address' => $c->address ?? '',
             'phone' => $c->phone ?? '',
+            'email' => $c->email ?? '',
+            'registration_number' => $c->registration_number ?? '',
+            'contact_phone' => $c->contact_phone ?? '',
+            'whatsapp' => $c->whatsapp ?? '',
+            'contact_email' => $c->contact_email ?? '',
+            'website' => $c->website ?? '',
         ]);
     }
 

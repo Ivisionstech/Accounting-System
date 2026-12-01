@@ -48,6 +48,7 @@
     }
 
     function fmtDate(d) {
+        if (typeof formatDate === 'function') { return formatDate(iso(d)); }
         return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
@@ -405,7 +406,7 @@
                 return '<div class="vd-item">' +
                     '<div><div class="vd-item-main">' + esc(p.method) + '</div>' +
                     '<div class="vd-item-sub">' + esc(p.label) + (p.note ? ' - ' + esc(p.note) : '') + '</div></div>' +
-                    '<div class="vd-item-right"><div class="vd-item-main vd-green">' + money(p.amount) + '</div></div>' +
+                    '<div class="vd-item-right"><div class="vd-item-main ' + (p.amount < 0 ? 'vd-red' : 'vd-green') + '">' + money(p.amount) + '</div></div>' +
                 '</div>';
             }).join('')
             : '<div class="vd-none">No payments yet</div>';
@@ -434,6 +435,7 @@
                 '<div class="vd-bar vd-bar-wide' + (late ? ' vd-bar-red' : '') + '"><span style="width:' + percent + '%"></span></div>' +
                 '<div class="vd-balance-row"><span>' + money(v.paid) + ' paid</span><span>of ' + money(total) + '</span></div>' +
                 '<div class="vd-balance-due' + (late ? ' vd-red' : '') + '">' + esc(dueText(v)) + '</div>' +
+                (v.advance > 0 ? '<div class="vd-balance-row"><span>Advance with this vendor</span><b>' + money(v.advance) + '</b></div>' : '') +
             '</div>' +
 
             '<div class="vd-quick">' +

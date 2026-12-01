@@ -258,3 +258,47 @@
 }
 .iv-tag.in { background: rgba(34, 197, 94, 0.15); color: #16a34a; }
 .iv-tag.out { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
+
+/* ===== Selects: arrow box ke andar, saaf aur theme ke mutabiq ===== */
+select.vd-sort,
+select.vd-input {
+    -webkit-appearance: none; -moz-appearance: none; appearance: none;
+    padding-right: 36px; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted, #94a3b8) 50%), linear-gradient(135deg, var(--muted, #94a3b8) 50%, transparent 50%);
+    background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+select.vd-sort:focus,
+select.vd-input:focus { outline: none; border-color: var(--main, #2563eb); }
+
+/* ===== Side panel: Product Details / History tabs ===== */
+.iv-ptabs { display: flex; gap: 6px; background: rgba(148, 163, 184, 0.14); padding: 4px; border-radius: 12px; margin: 16px 0 6px; }
+.iv-ptabs button {
+    flex: 1; border: 0; background: none; color: var(--muted, #94a3b8); font: inherit; font-size: 13px; font-weight: 600;
+    padding: 9px 10px; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.iv-ptabs button.on { background: var(--main, #2563eb); color: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2); }
+
+/* ===== History: filters, dates, print ===== */
+.iv-hctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 10px; }
+.iv-hctl .iv-mvf { margin: 0; }
+.iv-hsel { width: auto; min-width: 130px; padding-top: 7px; padding-bottom: 7px; font-size: 13px; }
+.iv-hprint { margin-left: auto; padding: 7px 14px; font-size: 13px; }
+.iv-hdates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.iv-hdates label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted, #94a3b8); }
+
+/* ===== Selector (SelectPicker) toolbar, popups aur history mein ===== */
+.iv-sel { flex: 0 0 200px; width: 200px; }
+.iv-sel .pp { min-height: 42px; border-radius: 12px; }
+.iv-sel .pp-text b { font-size: 13px; }
+.iv-sel-quick { flex-basis: 210px; width: 210px; }
+.iv-hsel-box { flex: 0 0 auto; width: 175px; }
+.iv-hsel-box .pp { min-height: 36px; padding: 3px 10px; }
+.iv-hsel-box .pp-av { width: 24px; height: 24px; flex-basis: 24px; font-size: 11px; }
+.iv-hsel-box .pp-text b { font-size: 13px; }
+.vd-field .pp { min-height: 44px; }
+
+@media (max-width: 760px) {
+    .iv-sel, .iv-sel-quick { flex: 1 1 160px; width: auto; }
+}

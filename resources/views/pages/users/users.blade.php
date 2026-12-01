@@ -4,10 +4,14 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/vendors/vendors.css') }}">
+<link rel="stylesheet" href="{{ asset('css/shared/product-ui.css') }}">
+<link rel="stylesheet" href="{{ asset('css/shared/date-filter.css') }}">
 <link rel="stylesheet" href="{{ asset('css/users/users.css') }}">
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/shared/date-filter.js') }}"></script>
+<script src="{{ asset('js/shared/select-picker.js') }}"></script>
 <script src="{{ asset('js/users/users.js') }}"></script>
 @endpush
 
@@ -16,35 +20,35 @@
 <div class="vd-head">
     <div>
         <h1 class="vd-title">Users and Roles</h1>
-        <p class="vd-sub">Add your team and decide who can see and do what.</p>
+        <p class="vd-sub">Add your team and decide who can see and do what. Click a card to filter the list.</p>
     </div>
     <button type="button" class="vd-btn-primary" id="usNew"><i class="fa-solid fa-user-plus"></i> Add User</button>
 </div>
 
-<!-- ===== Cards ===== -->
+<!-- ===== Cards (click karke filter) ===== -->
 <div class="vd-cards">
-    <div class="vd-card">
+    <div class="vd-card us-stat" data-card="all">
         <div class="vd-icon vd-icon-main"><i class="fa-solid fa-users"></i></div>
         <div>
             <div class="vd-value" id="usCardTotal">0</div>
             <div class="vd-label">Total Users</div>
         </div>
     </div>
-    <div class="vd-card">
+    <div class="vd-card us-stat" data-card="active">
         <div class="vd-icon vd-icon-blue"><i class="fa-solid fa-user-check"></i></div>
         <div>
             <div class="vd-value" id="usCardActive">0</div>
             <div class="vd-label">Active</div>
         </div>
     </div>
-    <div class="vd-card">
+    <div class="vd-card us-stat" data-card="inactive">
         <div class="vd-icon vd-icon-orange"><i class="fa-solid fa-user-slash"></i></div>
         <div>
             <div class="vd-value" id="usCardInactive">0</div>
             <div class="vd-label">Inactive</div>
         </div>
     </div>
-    <div class="vd-card">
+    <div class="vd-card us-stat" data-card="owners">
         <div class="vd-icon vd-icon-red"><i class="fa-solid fa-crown"></i></div>
         <div>
             <div class="vd-value" id="usCardOwners">0</div>
@@ -53,7 +57,7 @@
     </div>
 </div>
 
-<!-- ===== Roles explained ===== -->
+<!-- ===== Roles (click karke filter) ===== -->
 <div class="us-roles" id="usRoles"></div>
 
 <!-- ===== List ===== -->
@@ -70,7 +74,7 @@
             <button type="button" class="vd-chip" data-filter="inactive">Inactive <span>0</span></button>
         </div>
 
-        <select class="vd-sort" id="usRole"></select>
+        <div id="usRole"></div>
     </div>
 
     <div class="vd-table-wrap">
@@ -139,10 +143,11 @@
                 </div>
 
                 <div class="vd-field vd-full">
-                    <label id="ufPassLabel">Password <span class="vd-req">*</span></label>
-                    <input type="password" class="vd-input" id="ufPass" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters, letters and numbers">
-                    <small class="vd-hint" id="ufPassHint"></small>
-                    <small class="vd-err" data-err="ufPass"></small>
+                    <div class="us-pass-note" id="ufPassNote"></div>
+                    <label class="us-check" id="ufResetWrap">
+                        <input type="checkbox" id="ufReset">
+                        <span>Reset password (create a new temporary password for this user)</span>
+                    </label>
                 </div>
             </div>
         </div>
@@ -150,6 +155,28 @@
         <div class="vd-modal-foot">
             <button type="button" class="vd-btn-ghost" data-close="usFormModal">Cancel</button>
             <button type="button" class="vd-btn-primary" id="usSave">Save User</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Temporary password (sirf ek dafa dikhta hai) ===== -->
+<div class="vd-modal-overlay" id="usPassModal" data-sticky>
+    <div class="vd-modal">
+        <div class="vd-modal-head">
+            <h3>Temporary password</h3>
+        </div>
+
+        <div class="vd-modal-body">
+            <p class="us-pass-text" id="usPassText"></p>
+            <div class="us-pass-box">
+                <code id="usTempPass"></code>
+                <button type="button" class="vd-btn-ghost" id="usCopy"><i class="fa-regular fa-copy"></i> Copy</button>
+            </div>
+            <p class="us-pass-warn"><i class="fa-solid fa-triangle-exclamation"></i> This is shown only once. Copy it and send it to the user. They must set their own password when they first log in.</p>
+        </div>
+
+        <div class="vd-modal-foot">
+            <button type="button" class="vd-btn-primary" data-close="usPassModal">Done</button>
         </div>
     </div>
 </div>

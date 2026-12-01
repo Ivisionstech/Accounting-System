@@ -51,3 +51,60 @@
 }
 .us-act:hover { transform: translateY(-2px) scale(1.08); background: color-mix(in srgb, var(--main) 14%, var(--card)); color: var(--main); }
 .us-act.danger:hover { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+/* ---------- Click karke filter ---------- */
+.us-stat,
+.us-role { cursor: pointer; }
+
+.us-stat.selected,
+.us-role.selected {
+    border-color: var(--main);
+    background: color-mix(in srgb, var(--main) 9%, var(--card));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--main) 35%, transparent);
+}
+.us-role.selected::after {
+    content: "\2713";
+    float: right;
+    margin-top: -22px;
+    color: var(--main);
+    font-weight: 700;
+}
+
+/* ---------- Password ka hissa ---------- */
+.us-pass-note {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--hover);
+}
+.us-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+.us-check input { width: 16px; height: 16px; accent-color: var(--main); }
+
+.us-pass-text { font-size: 14px; margin-bottom: 12px; }
+.us-pass-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px dashed var(--main);
+    background: color-mix(in srgb, var(--main) 8%, var(--card));
+}
+.us-pass-box code {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    user-select: all;
+}
+.us-pass-warn { margin-top: 12px; font-size: 12.5px; color: #d97706; }
+
+/* Form ka selector band (jaise apna role badalna mana hai) */
+.pp.pp-disabled { opacity: .55; pointer-events: none; }

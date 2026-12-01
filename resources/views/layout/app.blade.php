@@ -47,6 +47,8 @@
     </div>
 
     @stack('scripts')
+    <script src="{{ asset('js/layout/search.js') }}"></script>
+    <script src="{{ asset('js/layout/notifications.js') }}"></script>
 
 </body>
 

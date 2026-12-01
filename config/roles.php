@@ -12,6 +12,8 @@ return [
         'accounts' => 'Cash and Bank',
         'reports' => 'Reports',
         'accounting' => 'Accounting (journal, ledger)',
+        'pos' => 'Point of Sale',
+        'daybook' => 'Day Book',
         'tasks' => 'Tasks (own tasks)',
         'tasks.manage' => 'Assign and manage all tasks',
         'settings' => 'Settings',
@@ -28,17 +30,17 @@ return [
         'accountant' => [
             'label' => 'Accountant',
             'about' => 'Sales, purchases, inventory, expenses, reports and accounting.',
-            'permissions' => ['dashboard', 'sales', 'purchases', 'inventory', 'expenses','accounts', 'reports', 'accounting', 'tasks'],
+            'permissions' => ['dashboard', 'sales', 'purchases', 'inventory', 'expenses','accounts', 'reports', 'accounting', 'pos', 'daybook', 'tasks'],
         ],
         'manager' => [
             'label' => 'Manager',
             'about' => 'Runs daily work, assigns tasks and sees reports.',
-            'permissions' => ['dashboard', 'sales', 'purchases', 'inventory', 'expenses', 'reports', 'tasks', 'tasks.manage'],
+            'permissions' => ['dashboard', 'sales', 'purchases', 'inventory', 'expenses', 'accounts', 'reports', 'pos', 'daybook', 'tasks', 'tasks.manage'],
         ],
         'staff' => [
             'label' => 'Staff',
-            'about' => 'Invoices, inventory and own tasks only.',
-            'permissions' => ['dashboard', 'sales', 'inventory', 'tasks'],
+            'about' => 'Invoices, point of sale, inventory and own tasks only.',
+            'permissions' => ['dashboard', 'sales', 'inventory', 'pos', 'tasks'],
         ],
     ],
 ];

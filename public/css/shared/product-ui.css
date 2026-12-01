@@ -147,3 +147,10 @@
 .ut-btn.open { box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18); }
 .ut-btn i { color: var(--muted, #94a3b8); font-size: 12px; transition: transform .2s ease; }
 .ut-btn.open i { transform: rotate(180deg); }
+
+/* ---------- Selector: icon ke saath bhi naam poora dikhe ---------- */
+.pp { padding: 6px 12px; min-width: 120px; gap: 8px; }
+.pp > .pp-av { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 7px; font-size: 11px; }
+.pp-text b { font-size: 14px; }
+.pp-item { padding: 10px 12px; }
+.pp-info b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

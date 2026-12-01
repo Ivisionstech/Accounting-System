@@ -23,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with('appSettings', [
                 'currency' => $s->currency ?? 'PKR',
                 'symbolPosition' => $s->symbol_position ?? 'before',
+                'dateFormat' => $s->date_format ?? 'DD-MM-YYYY',
+                'timeFormat' => $s->time_format ?? '12',
             ]);
         });
     }

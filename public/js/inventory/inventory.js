@@ -5,7 +5,7 @@
     function toStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
     function todayStr() { return toStr(new Date()); }
     function parse(s) { var p = s.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
-    function fmtDate(s) { return parse(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
+    function fmtDate(s) { if (typeof formatDate === 'function') { return formatDate(s); } return parse(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
     function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
     function money(n) { return formatMoney(Math.round(n * 100) / 100); }
     function num(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
@@ -242,6 +242,7 @@
         }).join('');
         $('ivCat').value = names.indexOf(selected) !== -1 ? selected : 'all';
         state.category = $('ivCat').value;
+        if ($('ivCat').refreshPicker) { $('ivCat').refreshPicker(); }
 
         var defaults = ['General', 'Raw Material', 'Finished Goods', 'Packaging', 'Spare Parts', 'Other'];
         defaults.forEach(function (d) { if (names.indexOf(d) === -1) { names.push(d); } });
@@ -329,6 +330,7 @@
         $('ivcOut').textContent = act.filter(function (p) { return p.status === 'out'; }).length;
         $('ivcSlow').textContent = act.filter(function (p) { return p.dead; }).length;
         $('ivcInactive').textContent = products.filter(function (p) { return !p.active; }).length;
+        refreshQuick();
     }
 
     function renderList() {
@@ -643,6 +645,7 @@
 
     function openMenu(btn, p) {
         var html = menuItem('view', 'fa-regular fa-eye', 'View Details');
+        html += menuItem('history', 'fa-solid fa-clock-rotate-left', 'Stock History');
         html += menuItem('adjust', 'fa-solid fa-sliders', 'Adjust Stock');
         html += menuItem('edit', 'fa-regular fa-pen-to-square', 'Edit');
         html += menuItem('toggle', p.active ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye', p.active ? 'Make inactive' : 'Make active');
@@ -701,6 +704,7 @@
         if (!p) { return; }
 
         if (action === 'view') { openDetail(p); }
+        else if (action === 'history') { openDetail(p, 'history'); }
         else if (action === 'adjust') { openAdjust(p); }
         else if (action === 'edit') { openForm(p); }
         else if (action === 'delete') { askDelete(p); }
@@ -719,14 +723,21 @@
 
     var MV_LABEL = { open: 'Opening stock', 'in': 'Purchase', out: 'Sale', adj: 'Adjustment' };
 
+    // Kaun sa tab khula hai (Product Details ya History) aur History ke filters
+    var panelTab = 'details';
+    var hist = { type: 'all', period: 'all', from: '', to: '' };
+
+    function moveLabel(m) {
+        var ref = m.type === 'open' ? '' : ' - ' + m.ref;
+        return (m.type === 'adj' && m.ref) ? 'Adjustment - ' + m.ref : MV_LABEL[m.type] + ref;
+    }
+
     function moveHtml(m, unit) {
         var isIn = m.qty > 0;
         var sub = fmtDate(m.date) + (m.party ? ' - ' + m.party : '') + (m.note ? ' - ' + m.note : '');
-        var ref = m.type === 'open' ? '' : ' - ' + m.ref;
-        var label = (m.type === 'adj' && m.ref) ? 'Adjustment - ' + m.ref : MV_LABEL[m.type] + ref;
 
         return '<div class="vd-item">' +
-            '<div><div class="vd-item-main"><span class="iv-tag ' + (isIn ? 'in' : 'out') + '">' + (isIn ? 'IN' : 'OUT') + '</span>' + esc(label) + '</div>' +
+            '<div><div class="vd-item-main"><span class="iv-tag ' + (isIn ? 'in' : 'out') + '">' + (isIn ? 'IN' : 'OUT') + '</span>' + esc(moveLabel(m)) + '</div>' +
             '<div class="vd-item-sub">' + esc(sub) + '</div></div>' +
             '<div class="vd-item-right"><div class="vd-item-main ' + (isIn ? 'vd-green' : 'vd-red') + '">' +
             (isIn ? '+' : '') + num(m.qty) + '</div>' +
@@ -734,11 +745,55 @@
         '</div>';
     }
 
-    // filter: all, in ya out
-    function historyHtml(p, filter) {
-        var list = p.movements.filter(function (m) {
-            return filter === 'in' ? m.qty > 0 : (filter === 'out' ? m.qty < 0 : true);
+    // ---------- History: period aur type ke filters ----------
+    var PERIODS = [
+        { v: 'all', t: 'All time' },
+        { v: '7', t: 'Last 7 days' },
+        { v: '30', t: 'Last 30 days' },
+        { v: 'month', t: 'This month' },
+        { v: 'custom', t: 'Custom dates' }
+    ];
+
+    function periodRange() {
+        var d = new Date();
+        var today = todayStr();
+
+        if (hist.period === '7') { return { from: toStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)), to: today }; }
+        if (hist.period === '30') { return { from: toStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 29)), to: today }; }
+        if (hist.period === 'month') { return { from: toStr(new Date(d.getFullYear(), d.getMonth(), 1)), to: today }; }
+        if (hist.period === 'custom') { return { from: hist.from, to: hist.to }; }
+        return { from: '', to: '' };
+    }
+
+    function periodLabel() {
+        var r = periodRange();
+        if (hist.period === 'all') { return 'All time'; }
+        if (hist.period === 'custom') {
+            if (!r.from && !r.to) { return 'All time'; }
+            return (r.from ? fmtDate(r.from) : 'Start') + ' to ' + (r.to ? fmtDate(r.to) : 'Today');
+        }
+        return PERIODS.filter(function (x) { return x.v === hist.period; })[0].t + ' (' + fmtDate(r.from) + ' to ' + fmtDate(r.to) + ')';
+    }
+
+    function inPeriod(m) {
+        var r = periodRange();
+        if (r.from && m.date < r.from) { return false; }
+        if (r.to && m.date > r.to) { return false; }
+        return true;
+    }
+
+    // naye pehle (jaisa server deta hai)
+    function filteredMoves(p) {
+        return p.movements.filter(function (m) {
+            if (!inPeriod(m)) { return false; }
+            if (hist.type === 'in') { return m.qty > 0; }
+            if (hist.type === 'out') { return m.qty < 0; }
+            return true;
         });
+    }
+
+    function historyHtml(p) {
+        var list = filteredMoves(p);
 
         if (!list.length) {
             return '<div class="vd-none">' + (p.movements.length ? 'Nothing in this filter' : 'No movement yet') + '</div>';
@@ -747,17 +802,9 @@
         return list.map(function (m) { return moveHtml(m, p.unit); }).join('');
     }
 
-    function panelHtml(p) {
+    // ---------- Tab 1: Product Details ----------
+    function detailsPane(p) {
         return '' +
-            '<div class="vd-profile">' +
-                avatarHtml(p, true) +
-                '<div>' +
-                    '<div class="vd-profile-name">' + esc(p.name) + '</div>' +
-                    '<div class="vd-company">' + (p.sku ? esc(p.sku) + ' - ' : '') + esc(p.category) + '</div>' +
-                    '<div class="vd-profile-tags">' + statusBadge(p) + '</div>' +
-                '</div>' +
-            '</div>' +
-
             '<div class="iv-stats">' +
                 '<div class="iv-stat"><span>In stock</span><b>' + num(p.stock) + ' ' + esc(p.unit) + '</b></div>' +
                 '<div class="iv-stat"><span>Stock value</span><b>' + money(stockValue(p)) + '</b></div>' +
@@ -779,25 +826,106 @@
                 (p.suggest > 0 ? '<div class="vd-info-row"><span>Suggested order</span><b>' + num(p.suggest) + ' ' + esc(p.unit) + '</b></div>' : '') +
             '</div>' +
 
-            (p.notes ? '<h4 class="vd-sec">Notes</h4><div class="vd-info"><div class="vd-info-row"><b>' + esc(p.notes) + '</b></div></div>' : '') +
-
-            '<h4 class="vd-sec">Stock History</h4>' +
-            '<div class="iv-mv-sum">' +
-                '<div class="in"><span>Total in</span><b>+' + num(p.totalIn) + '</b></div>' +
-                '<div class="out"><span>Total out</span><b>-' + num(p.totalOut) + '</b></div>' +
-                '<div><span>In stock</span><b>' + num(p.stock) + ' ' + esc(p.unit) + '</b></div>' +
-            '</div>' +
-            '<div class="iv-mvf" id="ivMvf">' +
-                '<button type="button" class="on" data-f="all">All</button>' +
-                '<button type="button" data-f="in">In</button>' +
-                '<button type="button" data-f="out">Out</button>' +
-            '</div>' +
-            '<div class="vd-list iv-mv-list" id="ivMvList">' + historyHtml(p, 'all') + '</div>';
+            (p.notes ? '<h4 class="vd-sec">Notes</h4><div class="vd-info"><div class="vd-info-row"><b>' + esc(p.notes) + '</b></div></div>' : '');
     }
 
-    function openDetail(p) {
+    // ---------- Tab 2: History (filters + print) ----------
+    function historyPane(p) {
+        var list = filteredMoves(p);
+        var tin = sum(list, function (m) { return m.qty > 0 ? m.qty : 0; });
+        var tout = sum(list, function (m) { return m.qty < 0 ? -m.qty : 0; });
+
+        var types = [['all', 'All'], ['in', 'In'], ['out', 'Out']].map(function (t) {
+            return '<button type="button" data-f="' + t[0] + '"' + (hist.type === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>';
+        }).join('');
+
+        return '' +
+            '<div class="iv-hctl">' +
+                '<div class="iv-mvf" id="ivMvf">' + types + '</div>' +
+                '<div class="iv-hsel-box" id="ivHPeriodBox"></div>' +
+                '<button type="button" class="vd-btn-ghost iv-hprint" id="ivHPrint"><i class="fa-solid fa-print"></i> Print</button>' +
+            '</div>' +
+            (hist.period === 'custom'
+                ? '<div class="iv-hdates">' +
+                    '<label>From<input type="date" class="vd-input" id="ivHFrom" value="' + esc(hist.from) + '"></label>' +
+                    '<label>To<input type="date" class="vd-input" id="ivHTo" value="' + esc(hist.to) + '"></label>' +
+                  '</div>'
+                : '') +
+            '<div class="iv-mv-sum">' +
+                '<div class="in"><span>Stock in</span><b>+' + num(tin) + '</b></div>' +
+                '<div class="out"><span>Stock out</span><b>-' + num(tout) + '</b></div>' +
+                '<div><span>In stock now</span><b>' + num(p.stock) + ' ' + esc(p.unit) + '</b></div>' +
+            '</div>' +
+            '<div class="vd-list iv-mv-list" id="ivMvList">' + historyHtml(p) + '</div>';
+    }
+
+    function paneHtml(p) { return panelTab === 'history' ? historyPane(p) : detailsPane(p); }
+
+    function panelHtml(p) {
+        return '' +
+            '<div class="vd-profile">' +
+                avatarHtml(p, true) +
+                '<div>' +
+                    '<div class="vd-profile-name">' + esc(p.name) + '</div>' +
+                    '<div class="vd-company">' + (p.sku ? esc(p.sku) + ' - ' : '') + esc(p.category) + '</div>' +
+                    '<div class="vd-profile-tags">' + statusBadge(p) + '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="iv-ptabs" id="ivPTabs">' +
+                '<button type="button" data-ptab="details"' + (panelTab === 'details' ? ' class="on"' : '') + '><i class="fa-regular fa-id-card"></i> Product Details</button>' +
+                '<button type="button" data-ptab="history"' + (panelTab === 'history' ? ' class="on"' : '') + '><i class="fa-solid fa-clock-rotate-left"></i> History</button>' +
+            '</div>' +
+
+            '<div id="ivPane">' + paneHtml(p) + '</div>';
+    }
+
+    function setPanelTitle() {
+        $('ivSideTitle').textContent = panelTab === 'history' ? 'Stock History' : 'Product Details';
+    }
+
+    // tab ke sath poora panel dobara banta hai, filter badalne par sirf neeche ka hissa
+    function refreshPanel() {
+        setPanelTitle();
+        $('ivSideBody').innerHTML = panelHtml(current);
+        mountPeriodPicker();
+    }
+
+    function refreshPane() {
+        $('ivPane').innerHTML = paneHtml(current);
+        mountPeriodPicker();
+    }
+
+    // History ka period selector: ek hi bar banta hai, har baar naye box mein laga diya jata hai
+    var periodPicker = null;
+
+    function mountPeriodPicker() {
+        var box = $('ivHPeriodBox');
+        if (!box) { return; }
+
+        if (!periodPicker) {
+            periodPicker = SelectPicker.create({
+                options: PERIODS.map(function (x) { return { value: x.v, label: x.t, icon: 'fa-regular fa-calendar' }; }),
+                value: hist.period,
+                onChange: function (v) { hist.period = v; refreshPane(); }
+            });
+        }
+
+        periodPicker.set(hist.period);
+        box.appendChild(periodPicker.el);
+    }
+
+    // tab: 'history' ya 'details'. Tab na do aur wahi product khula ho (refresh) to filters wahi rehte hain
+    function openDetail(p, tab) {
+        var same = current && current.id === p.id && side.classList.contains('open');
         current = p;
-        $('ivSideBody').innerHTML = panelHtml(p);
+
+        if (tab || !same) {
+            panelTab = tab || 'details';
+            hist = { type: 'all', period: 'all', from: '', to: '' };
+        }
+
+        refreshPanel();
         $('ivSideBody').scrollTop = 0;
 
         side.classList.add('open');
@@ -811,14 +939,156 @@
         side.setAttribute('aria-hidden', 'true');
     }
 
-    // In / Out filter buttons of the stock history
+    // Tabs, In/Out buttons aur Print
     $('ivSideBody').addEventListener('click', function (e) {
-        var btn = e.target.closest('#ivMvf button');
-        if (!btn || !current) { return; }
+        if (!current) { return; }
 
-        Array.prototype.forEach.call($('ivMvf').children, function (b) { b.classList.toggle('on', b === btn); });
-        $('ivMvList').innerHTML = historyHtml(current, btn.getAttribute('data-f'));
+        var tab = e.target.closest('#ivPTabs button');
+        if (tab) { panelTab = tab.getAttribute('data-ptab'); refreshPanel(); return; }
+
+        var f = e.target.closest('#ivMvf button');
+        if (f) { hist.type = f.getAttribute('data-f'); refreshPane(); return; }
+
+        if (e.target.closest('#ivHPrint')) { printHistory(); }
     });
+
+    // Period selector aur custom dates
+    $('ivSideBody').addEventListener('change', function (e) {
+        if (!current) { return; }
+
+        if (e.target.id === 'ivHPeriod') { hist.period = e.target.value; refreshPane(); }
+        else if (e.target.id === 'ivHFrom') { hist.from = e.target.value; refreshPane(); }
+        else if (e.target.id === 'ivHTo') { hist.to = e.target.value; refreshPane(); }
+    });
+
+    // ---------- Print: Stock Statement ----------
+    function printHistory() {
+        var p = current;
+        if (!p) { return; }
+
+        fetch('/company/info', { headers: { 'Accept': 'application/json' } })
+            .then(function (res) { return res.json(); })
+            .catch(function () { return {}; })
+            .then(function (co) { printStatement(p, co || {}); });
+    }
+
+    // Company ki chhoti lines: address, phone / WhatsApp, email / website, registration number
+    function contactLines(co) {
+        var lines = [];
+        if (co.address) { lines.push(esc(co.address)); }
+
+        var l2 = [];
+        var phone = co.contact_phone || co.phone;
+        if (phone) { l2.push(esc(phone)); }
+        if (co.whatsapp) { l2.push('WhatsApp ' + esc(co.whatsapp)); }
+        if (l2.length) { lines.push(l2.join(' &middot; ')); }
+
+        var l3 = [];
+        var mail = co.contact_email || co.email;
+        if (mail) { l3.push(esc(mail)); }
+        if (co.website) { l3.push(esc(co.website)); }
+        if (l3.length) { lines.push(l3.join(' &middot; ')); }
+
+        if (co.registration_number) { lines.push('Reg # ' + esc(co.registration_number)); }
+
+        return lines.join('<br>');
+    }
+
+    function printStatement(p, co) {
+        var r = periodRange();
+        var inRange = p.movements.filter(inPeriod);              // naye pehle
+        var list = filteredMoves(p).slice().reverse();           // print mein purane pehle
+
+        // Period se pehle ka balance (Balance brought forward)
+        var bf = null;
+        if (r.from) {
+            var before = p.movements.filter(function (m) { return m.date < r.from; });
+            bf = before.length ? before[0].balance : 0;
+        }
+
+        var closing = inRange.length ? inRange[0].balance : (bf !== null ? bf : p.stock);
+        var tin = sum(list, function (m) { return m.qty > 0 ? m.qty : 0; });
+        var tout = sum(list, function (m) { return m.qty < 0 ? -m.qty : 0; });
+        var typeText = hist.type === 'in' ? 'Stock in only' : (hist.type === 'out' ? 'Stock out only' : 'All entries');
+
+        var rows = '';
+        if (bf !== null) {
+            rows += '<tr><td>' + esc(fmtDate(r.from)) + '</td><td><b>Balance brought forward</b></td><td class="r">-</td><td class="r">-</td><td class="r">' + num(bf) + '</td></tr>';
+        }
+
+        list.forEach(function (m) {
+            var sub = (m.party ? m.party : '') + (m.note ? (m.party ? ' - ' : '') + m.note : '');
+            rows += '<tr><td>' + esc(fmtDate(m.date)) + '</td>' +
+                '<td><b>' + esc(moveLabel(m)) + '</b>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</td>' +
+                '<td class="r in">' + (m.qty > 0 ? '+' + num(m.qty) : '-') + '</td>' +
+                '<td class="r out">' + (m.qty < 0 ? num(-m.qty) : '-') + '</td>' +
+                '<td class="r">' + num(m.balance) + '</td></tr>';
+        });
+
+        if (!list.length) {
+            rows += '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px;">No entries in this period.</td></tr>';
+        }
+
+        var logo = (window.APP_BRAND && window.APP_BRAND.logo) ? window.APP_BRAND.logo : '';
+
+        var css = 'body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:13px;line-height:1.5;}' +
+            '.doc{padding:26px;}' +
+            '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0f766e;padding-bottom:14px;margin-bottom:16px;}' +
+            '.brand{display:flex;align-items:center;gap:12px;}' +
+            '.brand img{max-height:54px;max-width:130px;object-fit:contain;}' +
+            '.co{font-size:19px;font-weight:700;color:#0f766e;}' +
+            '.small{color:#64748b;font-size:12px;line-height:1.6;}' +
+            '.ttl{text-align:right;}.ttl h1{margin:0;font-size:21px;letter-spacing:2px;}' +
+            '.prod{border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;margin-bottom:12px;}' +
+            '.prod b{font-size:16px;}' +
+            '.meta{color:#475569;font-size:12px;margin-bottom:10px;}' +
+            'table{width:100%;border-collapse:collapse;}' +
+            'th{background:#f1f5f9;text-align:left;padding:8px 10px;font-size:12px;border-bottom:1px solid #cbd5e1;}' +
+            'td{padding:8px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;}' +
+            '.r{text-align:right;white-space:nowrap;}.in{color:#16a34a;font-weight:600;}.out{color:#dc2626;font-weight:600;}' +
+            '.sub{color:#64748b;font-size:11.5px;}' +
+            '.tot{margin-top:14px;display:flex;justify-content:flex-end;gap:26px;font-size:13px;}' +
+            '.note{margin-top:14px;color:#94a3b8;font-size:11px;}' +
+            '@media print{.doc{padding:8px;}tr{page-break-inside:avoid;}}';
+
+        var html = '<div class="doc">' +
+            '<div class="top">' +
+                '<div class="brand">' + (logo ? '<img src="' + esc(logo) + '" alt="">' : '') +
+                    '<div><div class="co">' + esc(co.name || 'Your Company') + '</div>' +
+                    '<div class="small">' + contactLines(co) + '</div></div></div>' +
+                '<div class="ttl"><h1>STOCK STATEMENT</h1><div class="small">Printed: ' + esc(fmtDate(todayStr())) + '</div></div>' +
+            '</div>' +
+            '<div class="prod"><b>' + esc(p.name) + '</b><div class="small">' + (p.sku ? esc(p.sku) + ' - ' : '') + esc(p.category) + ' - Unit: ' + esc(p.unit) + '</div></div>' +
+            '<div class="meta">Period: <b>' + esc(periodLabel()) + '</b> &nbsp;|&nbsp; Showing: <b>' + typeText + '</b></div>' +
+            '<table><thead><tr><th>Date</th><th>Details</th><th class="r">In</th><th class="r">Out</th><th class="r">Balance</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+            '<div class="tot"><span>Total in: <b class="in">+' + num(tin) + '</b></span><span>Total out: <b class="out">-' + num(tout) + '</b></span>' +
+                '<span>Closing balance: <b>' + num(closing) + ' ' + esc(p.unit) + '</b></span></div>' +
+            '<div class="note">In = stock added (opening, purchase, adjustment). Out = stock removed (sale, adjustment). Balance = stock after that entry.</div>' +
+        '</div>';
+
+        var frame = document.createElement('iframe');
+        frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        document.body.appendChild(frame);
+
+        var doc = frame.contentWindow.document;
+        doc.open();
+        doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stock Statement - ' + esc(p.name) + '</title><style>' + css + '</style></head><body>' + html + '</body></html>');
+        doc.close();
+
+        var started = false;
+        function go() {
+            if (started) { return; }
+            started = true;
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+            setTimeout(function () { document.body.removeChild(frame); }, 1500);
+        }
+
+        // Logo load hone ka intezar, warna print mein logo nahi aata
+        var img = doc.querySelector('img');
+        if (img && !img.complete) { img.onload = go; img.onerror = go; setTimeout(go, 1500); }
+        else { setTimeout(go, 300); }
+    }
 
     $('ivClose').addEventListener('click', closeDetail);
     overlay.addEventListener('click', closeDetail);
@@ -1280,6 +1550,104 @@
         renderList();
     });
 
+    // ---------- Selectors: browser ke seedhe dropdown ki jagah project ka SelectPicker ----------
+    // Asli <select> chhupa rehta hai (baqi code uski value padhta hai), picker uske sath sync rehta hai
+    function enhanceSelect(sel, icons, wrapClass) {
+        function optionList() {
+            return Array.prototype.map.call(sel.options, function (o) {
+                return { value: o.value, label: o.textContent, icon: (icons && icons[o.value]) || (icons && icons['*']) || 'fa-solid fa-list' };
+            });
+        }
+
+        var nativeValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+        var picker = SelectPicker.create({
+            options: optionList(),
+            value: sel.value,
+            onChange: function (v) {
+                nativeValue.set.call(sel, v);
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+
+        // Code ne select.value = ... kiya to picker bhi badal jaye
+        Object.defineProperty(sel, 'value', {
+            get: function () { return nativeValue.get.call(sel); },
+            set: function (v) { nativeValue.set.call(sel, v); picker.set(nativeValue.get.call(sel)); }
+        });
+
+        // Options badal jayein (jaise categories) to isay bulao
+        sel.refreshPicker = function () { picker.setOptions(optionList(), nativeValue.get.call(sel)); };
+
+        sel.style.display = 'none';
+
+        if (wrapClass) {
+            var wrap = document.createElement('div');
+            wrap.className = wrapClass;
+            wrap.appendChild(picker.el);
+            sel.parentNode.insertBefore(wrap, sel.nextSibling);
+        } else {
+            sel.parentNode.insertBefore(picker.el, sel.nextSibling);
+        }
+
+        return picker;
+    }
+
+    // Quick filter (All / In stock / Low / Out / Slow / Inactive): chips ki jagah ek selector
+    var quickPicker = null;
+
+    var QUICK = [
+        { v: 'all', t: 'All products', c: 'ivcAll', icon: 'fa-solid fa-boxes-stacked' },
+        { v: 'in', t: 'In stock', c: 'ivcIn', icon: 'fa-solid fa-circle-check' },
+        { v: 'low', t: 'Low stock', c: 'ivcLow', icon: 'fa-solid fa-triangle-exclamation' },
+        { v: 'out', t: 'Out of stock', c: 'ivcOut', icon: 'fa-solid fa-circle-xmark' },
+        { v: 'slow', t: 'Slow moving', c: 'ivcSlow', icon: 'fa-solid fa-hourglass-half' },
+        { v: 'inactive', t: 'Inactive', c: 'ivcInactive', icon: 'fa-solid fa-eye-slash' }
+    ];
+
+    function quickOptions() {
+        return QUICK.map(function (q) {
+            return { value: q.v, label: q.t + ' (' + $(q.c).textContent + ')', icon: q.icon };
+        });
+    }
+
+    function refreshQuick() {
+        if (quickPicker) { quickPicker.setOptions(quickOptions(), state.filter); }
+    }
+
+    function setupSelectors() {
+        var chips = $('ivChips');
+        var wrap = document.createElement('div');
+        wrap.className = 'iv-sel iv-sel-quick';
+
+        quickPicker = SelectPicker.create({
+            options: quickOptions(),
+            value: state.filter,
+            onChange: function (v) {
+                var chip = document.querySelector('#ivChips .vd-chip[data-filter="' + v + '"]');
+                if (chip) { chip.click(); }
+            }
+        });
+
+        wrap.appendChild(quickPicker.el);
+        chips.parentNode.insertBefore(wrap, chips);
+        chips.style.display = 'none';
+
+        enhanceSelect($('ivCat'), { all: 'fa-solid fa-layer-group', '*': 'fa-solid fa-tag' }, 'iv-sel');
+        enhanceSelect($('ivSort'), {
+            name: 'fa-solid fa-arrow-down-a-z', stock: 'fa-solid fa-arrow-up-short-wide',
+            value: 'fa-solid fa-coins', sold: 'fa-solid fa-fire'
+        }, 'iv-sel');
+
+        // Popup ke selectors
+        enhanceSelect($('fiStatus'), { active: 'fa-solid fa-circle-check', inactive: 'fa-solid fa-eye-slash' });
+        enhanceSelect($('aiType'), { add: 'fa-solid fa-plus', remove: 'fa-solid fa-minus' });
+        enhanceSelect($('aiReason'), {
+            'Count correction': 'fa-solid fa-list-check', 'Damaged': 'fa-solid fa-triangle-exclamation',
+            'Lost or stolen': 'fa-solid fa-user-secret', 'Customer return': 'fa-solid fa-rotate-left', 'Other': 'fa-solid fa-ellipsis'
+        });
+    }
+
     // ---------- Start ----------
     var chipFilters = ['in', 'low', 'out', 'inactive'];
     if (view === 'all' && urlFilter && chipFilters.indexOf(urlFilter) !== -1) {
@@ -1289,6 +1657,7 @@
         });
     }
 
+    setupSelectors();
     setupView();
     loadProducts();
 })();

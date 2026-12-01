@@ -1,0 +1,387 @@
+/* ---------- General Entry aur Entries History ---------- */
+@keyframes geUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.ge-none { padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
+
+
+.ge-card { padding: 28px; animation: geUp .35s ease both; }
+.ge-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ge-card-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+.ge-rule { margin: 0; font-size: 12.5px; color: var(--muted); }
+.ge-rule b { color: var(--text); }
+.ge-add {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--main); color: #fff; font: inherit; font-weight: 700; font-size: 14px;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--main) 35%, transparent); transition: transform .15s, filter .15s;
+}
+.ge-add:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+.ge-saved {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; padding: 12px 16px; border-radius: 12px;
+    background: rgba(22, 163, 74, .1); border: 1px solid rgba(22, 163, 74, .35); color: #15803d; font-size: 14px;
+}
+.ge-saved[hidden] { display: none; }
+.ge-saved i.fa-circle-check { font-size: 20px; }
+.ge-saved span { flex: 1; min-width: 160px; }
+
+.ge-meta { display: grid; grid-template-columns: minmax(0, 1.6fr) 190px minmax(0, 1fr); gap: 16px; margin-bottom: 26px; }
+
+/* Aik line */
+.ge-line {
+    position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 34px;
+    gap: 14px 18px; align-items: start; margin-bottom: 26px; padding: 26px 18px 14px;
+    border: 1px solid var(--border); border-radius: 16px; background: var(--card); animation: geUp .25s ease both;
+}
+.ge-badge {
+    position: absolute; top: -12px; left: 14px; padding: 3px 12px; border-radius: 999px; background: #6366f1; color: #fff;
+    font-size: 11.5px; font-weight: 700;
+}
+.ge-col label {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: 11.5px; font-weight: 700;
+    letter-spacing: .5px; text-transform: uppercase; color: var(--muted);
+}
+.ge-col label.cr { color: #16a34a; }
+.ge-col label.db { color: #ef4444; }
+.ge-hint { margin-top: 7px; min-height: 16px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ge-hint b { color: var(--text); }
+.ge-hint i { font-size: 10px; margin: 0 3px; }
+.ge-hint.bad { color: #ef4444; font-weight: 600; }
+.ge-hint.bad i { font-size: 12px; margin: 0 4px 0 0; }
+
+/* Amount: PKR | 0 (andar koi upar neeche ke arrows nahi) */
+.ge-money { display: flex; align-items: stretch; min-height: 42px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.ge-money:focus-within { border-color: var(--main); box-shadow: 0 0 0 3px color-mix(in srgb, var(--main) 18%, transparent); }
+.ge-money > span { display: flex; align-items: center; padding: 0 12px; border-right: 1px solid var(--border); color: var(--muted); font-size: 13.5px; background: var(--card); }
+.ge-money input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0 12px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.ge-money input::-webkit-outer-spin-button, .ge-money input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ge-col .vd-input { min-height: 42px; }
+
+.ge-remove {
+    width: 34px; height: 34px; margin-top: 24px; border: 0; border-radius: 10px; cursor: pointer;
+    background: rgba(239, 68, 68, .1); color: #ef4444; transition: background .15s;
+}
+.ge-remove:hover { background: #ef4444; color: #fff; }
+
+.ge-lines-err { display: block; margin: -8px 0 14px; font-size: 13px; font-weight: 600; }
+
+/* Totals */
+.ge-totals {
+    margin: 8px 0 0 auto; width: min(100%, 420px); padding: 18px 22px; border-radius: 16px;
+    background: var(--hover); border: 1px solid var(--border);
+}
+.ge-tot-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.ge-tot-row em { font-style: normal; font-weight: 500; font-size: 12px; }
+.ge-tot-row b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.ge-tot-row b.out { color: #ef4444; }
+.ge-tot-row b.in { color: #16a34a; }
+.ge-tot-diff { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 14px; }
+.ge-tot-diff b { color: var(--muted); }
+.ge-tot-diff b.ok { color: #16a34a; }
+.ge-tot-diff b.bad { color: #ef4444; }
+.ge-tot-state { margin-top: 4px; font-size: 13px; font-weight: 700; text-align: right; }
+.ge-tot-state.ok { color: #16a34a; }
+.ge-tot-state.bad { color: #ef4444; }
+.ge-fill {
+    margin-top: 10px; width: 100%; padding: 9px 12px; border: 1.5px dashed var(--main); border-radius: 10px; background: transparent;
+    color: var(--main); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.ge-fill[hidden] { display: none; }
+.ge-fill:hover { background: var(--main-soft); }
+.ge-words { margin-top: 10px; font-size: 12.5px; color: var(--muted); font-style: italic; text-align: right; }
+
+.ge-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.ge-keys { font-size: 12.5px; color: var(--muted); }
+.ge-foot-btns { display: flex; gap: 12px; margin-left: auto; }
+
+/* Pichli entries */
+.ge-recent { padding: 16px 20px; margin-top: 20px; }
+.ge-recent h3 { font-size: 14.5px; margin-bottom: 10px; }
+.ge-recent h3 i { color: var(--main); margin-right: 6px; }
+.ge-rec { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.ge-rec:last-child { border-bottom: 0; }
+.ge-rec-ic { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--main-soft); color: var(--main); flex-shrink: 0; }
+.ge-rec-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ge-rec-tx b { font-size: 13.5px; }
+.ge-rec-tx small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ge-rec-use { border: 1px solid var(--main); background: transparent; color: var(--main); font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 14px; border-radius: 8px; cursor: pointer; }
+.ge-rec-use:hover { background: var(--main); color: #fff; }
+
+/* Picker ke andar group ka naam */
+.pp-group { padding: 10px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted, #94a3b8); }
+.pp.is-invalid { border-color: #ef4444; }
+.pp-av i { font-size: 13px; }
+
+/* ---------- Entries History ---------- */
+.gh-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.gh-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); animation: geUp .4s ease both; }
+.gh-card:nth-child(2) { animation-delay: .05s; }
+.gh-card:nth-child(3) { animation-delay: .1s; }
+.gh-card:nth-child(4) { animation-delay: .15s; }
+.gh-ic { width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.gh-in .gh-ic { background: rgba(22, 163, 74, .12); color: #16a34a; }
+.gh-out .gh-ic { background: rgba(239, 68, 68, .12); color: #ef4444; }
+.gh-net .gh-ic { background: var(--main-soft); color: var(--main); }
+.gh-cnt .gh-ic { background: rgba(245, 158, 11, .14); color: #d97706; }
+.gh-card small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
+.gh-card b { font-size: 19px; font-variant-numeric: tabular-nums; }
+
+.gh-group { padding: 16px 18px; margin-bottom: 18px; }
+.gh-group h3 { font-size: 14.5px; margin-bottom: 10px; }
+.gh-group h3 i { margin-right: 6px; color: var(--muted); }
+.gh-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+.gh-bar { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; transition: background .15s; }
+.gh-bar:hover { background: var(--hover); }
+.gh-bar.active { border-color: var(--main); background: var(--main-soft); }
+.gh-bar-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 6px; }
+.gh-bar-top i { color: var(--muted); width: 16px; }
+.gh-bar-top em { font-style: normal; font-size: 11px; color: var(--muted); background: var(--hover); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+.gh-bar-top b { font-variant-numeric: tabular-nums; }
+.gh-track { display: block; height: 7px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.gh-fill { display: block; height: 100%; border-radius: 999px; background: var(--main); transition: width .5s ease; }
+
+.gh-filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.gh-presets { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.gh-presets button { border: 1px solid var(--border); background: var(--card); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.gh-presets button.active { background: var(--main); border-color: var(--main); color: #fff; }
+.gh-dates { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.gh-bar-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.gh-partyfilter { width: 280px; max-width: 100%; }
+.gh-bar-tools .ac-search { flex: 1; min-width: 220px; }
+.gh-sizehost { width: 130px; }
+
+.gh-row { cursor: pointer; }
+.gh-row:hover { background: var(--hover); }
+.gh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; background: var(--hover); }
+.gh-chip i { font-size: 10px; }
+.gh-chip.in i { color: #16a34a; }
+.gh-chip.out i { color: #ef4444; }
+.gh-chip b { font-variant-numeric: tabular-nums; }
+.gh-more { font-size: 12px; color: var(--muted); align-self: center; }
+
+.gh-modal { max-width: 640px; width: 94vw; }
+.gh-d-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+.gh-d-meta i { margin-right: 5px; }
+.gh-d-table { width: 100%; }
+.gh-ti { color: var(--muted); margin-right: 4px; }
+.gh-d-words { margin-top: 12px; text-align: right; color: var(--muted); font-size: 12.5px; font-style: italic; }
+
+@media (max-width: 1000px) {
+    .ge-line { grid-template-columns: 1fr 1fr; }
+    .ge-col-acc, .ge-col-desc { grid-column: 1 / -1; }
+    .ge-remove { position: absolute; top: 10px; right: 10px; margin: 0; }
+    .gh-cards { grid-template-columns: repeat(2, 1fr); }
+    .gh-bars { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+    .ge-card { padding: 16px; }
+    .ge-meta { grid-template-columns: 1fr; }
+    .ge-line { grid-template-columns: 1fr; }
+    .gh-partyfilter { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ge-card, .ge-line, .gh-card { animation: none; }
+}
+
+/* ---------- Entry page: layout, quick entry, live preview ---------- */
+.ge-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.ge-main { min-width: 0; }
+.ge-side { position: sticky; top: 84px; }
+
+
+/* Is taraf ka amount band (sirf aik taraf chalta hai) */
+.ge-money.locked { opacity: .45; background: var(--hover); }
+.ge-money.locked input { cursor: not-allowed; }
+
+/* Live preview */
+.ge-prev { padding: 20px; border-radius: 18px; background: var(--card); border: 2px dashed var(--border); animation: geUp .35s ease both; }
+.ge-prev-in { border-color: rgba(22, 163, 74, .55); }
+.ge-prev-out { border-color: rgba(239, 68, 68, .55); }
+.ge-prev-party { border-color: rgba(37, 99, 235, .5); }
+.ge-prev-move { border-color: rgba(124, 58, 237, .5); }
+.ge-pv-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.ge-pv-top small { color: var(--muted); font-size: 12px; }
+.ge-pv-tag { padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .6px; color: #fff; background: var(--muted); }
+.ge-prev-in .ge-pv-tag { background: #16a34a; }
+.ge-prev-out .ge-pv-tag { background: #ef4444; }
+.ge-prev-party .ge-pv-tag { background: #2563eb; }
+.ge-prev-move .ge-pv-tag { background: #7c3aed; }
+.ge-pv-name { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+.ge-pv-name i { margin-right: 6px; color: var(--muted); }
+.ge-pv-amount { font-size: 30px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ge-pv-words { margin: 4px 0 10px; min-height: 18px; font-size: 12.5px; color: var(--muted); font-style: italic; }
+.ge-pv-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; font-size: 12.5px; color: var(--muted); }
+.ge-pv-meta i { margin-right: 4px; }
+.ge-pv-list { border-top: 1px dashed var(--border); }
+.ge-pv-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.ge-pv-ic { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--hover); color: var(--muted); font-size: 13px; flex-shrink: 0; }
+.ge-pv-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ge-pv-tx b { font-size: 13.5px; word-break: break-word; }
+.ge-pv-tx small { margin-top: 2px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ge-pv-tx small b { color: var(--text); font-size: 12px; }
+.ge-pv-tx small i { font-size: 9px; margin: 0 2px; }
+.ge-pv-tx small.bad { color: #ef4444; font-weight: 600; }
+.ge-pv-amt { font-size: 13.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ge-pv-amt.in { color: #16a34a; }
+.ge-pv-amt.out { color: #ef4444; }
+.ge-pv-state { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--hover); font-size: 13px; color: var(--muted); }
+.ge-pv-state.ok { background: rgba(22, 163, 74, .12); color: #15803d; font-weight: 700; }
+.ge-pv-state.bad { background: rgba(239, 68, 68, .1); color: #ef4444; font-weight: 700; }
+.ge-dash { color: var(--muted); font-weight: 400; }
+
+@media (max-width: 1100px) {
+    .ge-layout { grid-template-columns: 1fr; }
+    .ge-side { position: static; }
+}
+@media (max-width: 700px) {
+        }
+
+
+/* ---------- Saaf layout: note, notice, preview ke baqi hisse ---------- */
+.ge-note { grid-column: 1 / 4; min-height: 20px; }
+.ge-notebtn { padding: 0; border: 0; background: none; color: var(--main); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ge-notebtn:hover { text-decoration: underline; }
+.ge-notebtn[hidden], .ge-note input[hidden] { display: none; }
+
+.ge-notice {
+    margin-bottom: 18px; padding: 12px 16px; border-radius: 12px; font-size: 13.5px;
+    background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .4); color: #b45309;
+}
+.ge-notice[hidden] { display: none; }
+.ge-notice i { margin-right: 6px; }
+
+.ge-pv-afterbox { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--hover); }
+.ge-pv-afterbox h4 { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.ge-pv-after { padding: 6px 0; font-size: 13px; }
+.ge-pv-after > span { display: block; font-weight: 700; }
+.ge-pv-after > div { margin-top: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ge-pv-after > div b { color: var(--text); }
+.ge-pv-after > div i { font-size: 9px; margin: 0 3px; }
+.ge-pv-after.bad > div { color: #ef4444; font-weight: 600; }
+
+@media (max-width: 1000px) {
+    .ge-meta { grid-template-columns: 1fr 1fr; }
+    .ge-meta > .vd-field:first-child { grid-column: 1 / -1; }
+    .ge-note { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+    .ge-meta { grid-template-columns: 1fr; }
+}
+
+/* ======================================================================
+   General Entry: naya look (summary cards, heading + date, Due Management note, entries card)
+   ====================================================================== */
+.gx-summary {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 22px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
+    animation: geUp .3s ease both;
+}
+.gx-sum { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px 14px; border-right: 1px solid var(--border); min-width: 0; }
+.gx-sum:last-child { border-right: 0; }
+.gx-sum i { font-size: 20px; margin-bottom: 2px; }
+.gx-sum small { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+.gx-sum b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx-ic-bank { color: #d4a514; } .gx-bank { color: #d4a514; }
+.gx-ic-cash { color: #22c55e; } .gx-cash { color: #22c55e; }
+.gx-ic-total { color: #06b6d4; } .gx-total { color: #06b6d4; }
+.gx-ic-exp { color: #ef4444; } .gx-exp { color: #ef4444; }
+
+.gx-head {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; padding: 18px 22px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
+    animation: geUp .35s ease both;
+}
+.gx-head-ic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #ececfb; color: #d4a514; font-size: 18px; flex-shrink: 0; }
+[data-mode="dark"] .gx-head-ic { background: rgba(99, 102, 241, .2); }
+.gx-head-tx { flex: 1; min-width: 200px; }
+.gx-head-tx h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.gx-head-tx p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.gx-date label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.gx-date .vd-input { min-height: 44px; min-width: 190px; }
+.gx-hist { align-self: flex-end; }
+
+.gx-info {
+    position: relative; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 22px; padding: 18px 48px 16px 18px; border-radius: 14px;
+    background: color-mix(in srgb, #06b6d4 16%, var(--card)); color: #0891b2; font-size: 14px;
+}
+.gx-info[hidden] { display: none; }
+.gx-info-ic { margin-top: 3px; font-size: 15px; }
+.gx-info-tx b { font-weight: 700; }
+.gx-info-tx ul { margin: 8px 0 0; padding-left: 20px; }
+.gx-info-tx li { margin: 4px 0; }
+.gx-info-x { position: absolute; top: 14px; right: 16px; border: 0; background: transparent; color: #0891b2; font-size: 17px; cursor: pointer; }
+
+/* Entries wala card */
+.ge-card-head h2 { font-size: 18px; font-weight: 600; color: var(--muted); margin: 0; }
+.ge-add { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border: 0; border-radius: 999px; background: var(--main); color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px color-mix(in srgb, var(--main) 35%, transparent); }
+
+.ge-line { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 34px; }
+.ge-col label { text-transform: uppercase; font-size: 11px; letter-spacing: .4px; font-weight: 700; color: var(--muted); }
+.ge-col label.cr { color: #22c55e; }
+.ge-col label.db { color: #ef4444; }
+.ge-col-desc label i { margin-right: 4px; }
+
+.gx-more { margin-bottom: 20px; border: 1px dashed var(--border); border-radius: 12px; padding: 0 14px; }
+.gx-more summary, .gx-recent summary { cursor: pointer; padding: 11px 0; font-size: 13.5px; font-weight: 700; color: var(--muted); list-style: none; }
+.gx-more summary::-webkit-details-marker, .gx-recent summary::-webkit-details-marker { display: none; }
+.gx-more summary i, .gx-recent summary i { color: var(--main); margin-right: 6px; }
+.gx-more[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.gx-more .ge-meta { margin-bottom: 14px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+
+.ge-totals { width: min(100%, 400px); background: color-mix(in srgb, var(--hover) 55%, var(--card)); border: 0; box-shadow: 0 2px 12px rgba(15, 23, 42, .06); }
+
+.gx-btn-cancel, .gx-btn-save { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s, filter .15s; }
+.gx-btn-cancel { border: 1.5px solid var(--border); background: transparent; color: var(--muted); }
+.gx-btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+.gx-btn-save { border: 0; background: var(--main); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--main) 35%, transparent); }
+.gx-btn-save:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.gx-btn-save:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+.gx-recent { padding: 4px 20px; }
+.gx-recent[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+
+/* Naye layout mein side preview nahi, page poori chaudai mein */
+.ge-layout { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 1000px) {
+    .gx-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gx-sum:nth-child(2) { border-right: 0; }
+    .gx-sum:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    .ge-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; }
+    .ge-line .ge-col-acc, .ge-line .ge-col-desc { grid-column: 1 / -1; }
+    .gx-more .ge-meta { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+    .ge-line { grid-template-columns: minmax(0, 1fr) 34px; }
+    .ge-line .ge-col-acc, .ge-line .ge-col-desc { grid-column: 1 / -1; }
+    .gx-head { padding: 14px; }
+}
+
+
+/* ---------- Upar ke 4 cards ki animation ---------- */
+@keyframes gxCardIn { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes gxIconPop { 0% { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes gxShine { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+
+.gx-summary { animation: none; overflow: hidden; }
+.gx-sum { position: relative; overflow: hidden; opacity: 0; animation: gxCardIn .55s cubic-bezier(.2, .8, .2, 1) forwards; transition: transform .25s ease, background .25s ease; }
+.gx-sum:nth-child(1) { animation-delay: .05s; }
+.gx-sum:nth-child(2) { animation-delay: .15s; }
+.gx-sum:nth-child(3) { animation-delay: .25s; }
+.gx-sum:nth-child(4) { animation-delay: .35s; }
+.gx-sum i { animation: gxIconPop .6s cubic-bezier(.2, .8, .2, 1) both; transition: transform .25s ease; }
+.gx-sum:nth-child(1) i { animation-delay: .25s; }
+.gx-sum:nth-child(2) i { animation-delay: .35s; }
+.gx-sum:nth-child(3) i { animation-delay: .45s; }
+.gx-sum:nth-child(4) i { animation-delay: .55s; }
+
+.gx-sum::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); transform: translateX(-120%); }
+.gx-sum:hover { transform: translateY(-3px); background: var(--hover); }
+.gx-sum:hover i { transform: scale(1.18) rotate(-6deg); }
+.gx-sum:hover::after { animation: gxShine .8s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gx-sum, .gx-sum i { animation: none; opacity: 1; }
+    .gx-sum:hover::after { animation: none; }
+}

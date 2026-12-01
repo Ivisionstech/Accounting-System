@@ -8,15 +8,26 @@
     </div>
 
     <div class="navbar-right">
-        <div class="search-box">
+        <div class="search-box" id="gsBox">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="Search...">
+            <input type="text" id="gsInput" placeholder="Search everything..." autocomplete="off" aria-label="Search">
+            <kbd class="gs-key">/</kbd>
+            <div class="gs-panel" id="gsPanel" role="listbox"></div>
         </div>
 
-        <button class="icon-btn">
-            <i class="fa-regular fa-bell"></i>
-            <span class="dot"></span>
-        </button>
+        @if (auth()->user()->hasPermission('pos'))
+        <a href="/pos" class="icon-btn pos-nav {{ request()->is('pos') ? 'active' : '' }}" title="Point of Sale" aria-label="Point of Sale">
+            <i class="fa-solid fa-cash-register"></i>
+        </a>
+        @endif
+
+        <div class="bell-wrap" id="bellWrap">
+            <button type="button" class="icon-btn" id="bellBtn" aria-label="Notifications">
+                <i class="fa-regular fa-bell"></i>
+                <span class="dot" id="bellDot" style="display:none"></span>
+            </button>
+            <div class="bell-panel" id="bellPanel"></div>
+        </div>
 
         <div class="user" id="userMenuBtn" tabindex="0">
             <div class="user-circle">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</div>

@@ -1,0 +1,184 @@
+/* ---------- Day Book ---------- */
+.db-tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.db-tools [hidden] { display: none; }
+.db-h { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.db-n { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.db-gr { color: #16a34a; font-weight: 600; }
+.db-rd { color: #ef4444; font-weight: 600; }
+.db-none { padding: 14px; text-align: center; color: var(--muted); font-size: 13.5px; }
+
+/* ----- Date bar ----- */
+.db-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-bottom: 4px; }
+.db-nav { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.db-nav button { width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); cursor: pointer; transition: border-color .15s; }
+.db-nav button:hover:not(:disabled) { border-color: var(--main); color: var(--main); }
+.db-nav button:disabled { opacity: .4; cursor: not-allowed; }
+.db-presets { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.db-presets button { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.db-presets button.active { background: var(--main); border-color: var(--main); color: #fff; }
+.db-range { margin-left: auto; font-size: 14px; font-weight: 700; }
+
+/* ----- Cash & Bank cards ----- */
+.db-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.db-card { padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); animation: dbUp .35s ease both; }
+.db-card small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12.5px; }
+.db-card b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.db-in b { color: #16a34a; }
+.db-out b { color: #ef4444; }
+.db-close { background: var(--main-soft); border-color: transparent; }
+@keyframes dbUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.db-acc { margin-top: 14px; padding: 6px 16px; overflow-x: auto; }
+.db-acc-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.db-acc-table th { padding: 10px 8px; text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.db-acc-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+.db-acc-table tr:last-child td { border-bottom: 0; }
+.db-acc-table td i { width: 18px; color: var(--muted); margin-right: 4px; }
+
+/* ----- Business ----- */
+.db-biz { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+.db-biz-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); animation: dbUp .35s ease both; }
+.db-biz-card small { display: block; color: var(--muted); font-size: 12.5px; }
+.db-biz-card b { display: block; margin: 2px 0; font-size: 19px; font-variant-numeric: tabular-nums; }
+.db-biz-card > div > span { display: block; font-size: 12px; color: var(--muted); }
+.db-ic { width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.db-ic.blue, .db-chip.blue { background: rgba(37, 99, 235, .13); color: #2563eb; }
+.db-ic.teal, .db-chip.teal { background: rgba(13, 148, 136, .14); color: #0d9488; }
+.db-ic.green, .db-chip.green { background: rgba(22, 163, 74, .13); color: #16a34a; }
+.db-ic.amber, .db-chip.amber { background: rgba(245, 158, 11, .16); color: #d97706; }
+.db-ic.red, .db-chip.red { background: rgba(239, 68, 68, .12); color: #ef4444; }
+.db-ic.purple, .db-chip.purple { background: rgba(124, 58, 237, .13); color: #7c3aed; }
+.db-ic.gray, .db-chip.gray { background: var(--hover); color: var(--muted); }
+.db-d { display: inline-block; margin-top: 4px; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.db-d.up { color: #16a34a; }
+.db-d.down { color: #ef4444; }
+
+/* ----- Type bar ----- */
+.db-types { margin-top: 14px; padding: 16px 18px; }
+.db-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--hover); gap: 2px; }
+.db-seg { display: block; min-width: 6px; }
+.db-seg.blue, .db-dot.blue { background: #2563eb; }
+.db-seg.teal, .db-dot.teal { background: #0d9488; }
+.db-seg.green, .db-dot.green { background: #16a34a; }
+.db-seg.amber, .db-dot.amber { background: #f59e0b; }
+.db-seg.red, .db-dot.red { background: #ef4444; }
+.db-seg.purple, .db-dot.purple { background: #7c3aed; }
+.db-seg.gray, .db-dot.gray { background: #94a3b8; }
+.db-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; }
+.db-leg { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.db-leg:hover { border-color: var(--main); }
+.db-leg b { color: var(--muted); }
+.db-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+
+/* ----- Table ----- */
+.db-table-panel { margin-top: 18px; }
+.db-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.db-f-type { width: 250px; }
+.db-f-acc { width: 200px; }
+.db-f-sort { width: 160px; }
+.db-search { position: relative; flex: 1; min-width: 200px; }
+.db-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+.db-search input { width: 100%; padding-left: 34px; }
+.db-pos { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.db-table { width: 100%; }
+.db-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.db-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.db-title { font-size: 13.5px; }
+.db-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.db-by { color: var(--muted); font-size: 12.5px; }
+.db-day td { background: var(--hover); font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .3px; }
+.db-day i { margin-right: 6px; }
+.db-table tfoot td { padding: 12px 10px; border-top: 2px solid var(--border); background: var(--hover); }
+.db-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; color: var(--muted); font-size: 13px; }
+.db-pager-ctl { display: flex; gap: 8px; }
+
+/* ----- Count cash ----- */
+.db-modal { width: 94vw; max-width: 460px; }
+.db-count-help { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.db-count-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: var(--main-soft); }
+.db-count-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.db-count-diff { min-height: 20px; margin-top: 8px; font-size: 13.5px; font-weight: 700; }
+.db-count-diff.ok { color: #16a34a; }
+.db-count-diff.up { color: #d97706; }
+.db-count-diff.down { color: #ef4444; }
+.db-count-err { min-height: 18px; margin-top: 6px; font-size: 13px; font-weight: 700; color: #ef4444; }
+
+@media (max-width: 1000px) {
+    .db-cards { grid-template-columns: repeat(2, 1fr); }
+    .db-range { margin-left: 0; width: 100%; }
+}
+@media (max-width: 560px) {
+    .db-f-type, .db-f-acc, .db-f-sort { width: 100%; }
+    .db-nav input { min-width: 0; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .db-card, .db-biz-card { animation: none; } }
+
+/* ======================================================================
+   Day Book: saaf aur pyara look
+   ====================================================================== */
+@keyframes dbRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Section ka heading: rang wali patti + chhoti samajh wali line */
+.db-sec { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 30px 0 12px; }
+.db-sec .db-h { margin: 0; padding-left: 12px; border-left: 4px solid var(--main); font-size: 16px; font-weight: 700; color: var(--text); }
+.db-sec .db-h i { color: var(--main); }
+.db-sec .db-h small { margin-left: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.db-formula { margin: 0; font-size: 12.5px; color: var(--muted); }
+.db-formula i { font-style: normal; font-weight: 800; margin: 0 4px; color: var(--main); }
+
+/* Date wali patti */
+.db-panel-soft { margin-top: 4px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
+.db-dates-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.db-dates-label i { color: var(--main); }
+.db-range { padding: 6px 14px; border-radius: 999px; background: var(--main-soft); color: var(--main); }
+
+/* Cash & Bank ke 4 cards: icon + chhoti line */
+.db-card { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 18px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); transition: transform .2s ease, box-shadow .2s ease; animation: dbRise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.db-card:nth-child(2) { animation-delay: .07s; }
+.db-card:nth-child(3) { animation-delay: .14s; }
+.db-card:nth-child(4) { animation-delay: .21s; }
+.db-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(15, 23, 42, .10); }
+.db-card-ic { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; font-size: 17px; flex-shrink: 0; background: var(--hover); color: var(--muted); }
+.db-card small { margin-bottom: 2px; font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.db-card b { display: block; font-size: 22px; }
+.db-card em { display: block; margin-top: 2px; font-style: normal; font-size: 12px; color: var(--muted); }
+.db-in .db-card-ic { background: rgba(22, 163, 74, .14); color: #16a34a; }
+.db-out .db-card-ic { background: rgba(239, 68, 68, .13); color: #ef4444; }
+.db-open .db-card-ic { background: rgba(37, 99, 235, .13); color: #2563eb; }
+.db-close .db-card-ic { background: var(--main); color: #fff; }
+.db-close { border: 1px solid color-mix(in srgb, var(--main) 35%, transparent); }
+
+/* Account-wise table */
+.db-acc { border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
+.db-acc-table tbody tr:hover td { background: var(--hover); }
+
+/* Business cards */
+.db-biz-card { border-radius: 18px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); transition: transform .2s ease, box-shadow .2s ease; }
+.db-biz-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(15, 23, 42, .10); }
+.db-biz-card:nth-child(2) { animation-delay: .05s; } .db-biz-card:nth-child(3) { animation-delay: .1s; } .db-biz-card:nth-child(4) { animation-delay: .15s; }
+.db-biz-card:nth-child(5) { animation-delay: .2s; } .db-biz-card:nth-child(6) { animation-delay: .25s; } .db-biz-card:nth-child(7) { animation-delay: .3s; }
+
+/* "What happened" bar */
+.db-types { margin-top: 0; border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
+.db-bar { height: 14px; }
+.db-leg { transition: transform .15s, border-color .15s, background .15s; }
+.db-leg:hover { transform: translateY(-2px); background: var(--hover); }
+
+/* Main table */
+.db-table-panel { margin-top: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
+.db-table thead th { position: sticky; top: 0; z-index: 1; background: var(--hover); font-size: 11.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.db-table tbody tr:not(.db-day):hover td { background: color-mix(in srgb, var(--main) 6%, var(--card)); }
+.db-table td { padding-top: 12px; padding-bottom: 12px; }
+.db-title b { color: var(--main); }
+.db-day td { padding: 8px 14px; background: color-mix(in srgb, var(--main) 9%, var(--card)); color: var(--main); }
+.db-gr, .db-rd { font-weight: 800; }
+.db-table tfoot td { font-size: 14px; }
+
+@media (max-width: 1000px) {
+    .db-cards { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+    .db-cards { grid-template-columns: 1fr; }
+    .db-sec .db-h small { display: block; margin: 2px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .db-card, .db-biz-card { animation: none; transition: none; } }

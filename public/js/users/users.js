@@ -56,7 +56,7 @@
         if (input) { input.classList.toggle('vd-invalid', !!msg); }
     }
 
-    var formIds = ['ufName', 'ufEmail', 'ufPhone', 'ufRole', 'ufPass'];
+    var formIds = ['ufName', 'ufEmail', 'ufPhone', 'ufRole'];
     function clearErrs() { formIds.forEach(function (id) { setErr(id, ''); }); }
 
     // ---------- State ----------
@@ -77,22 +77,52 @@
         });
     }
 
+    // ---------- Selectors (baaqi pages jaisa wohi box / picker) ----------
+    var roleBox = null;
+
+    // Form ke native dropdown ko SelectPicker bana deta hai; value, options aur disabled sync rehte hain
+    function syncPicker(sel, icon) {
+        var list = Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: o.textContent, icon: icon }; });
+
+        if (!sel._sp) {
+            sel._sp = SelectPicker.create({
+                options: list,
+                value: sel.value,
+                onChange: function (v) { sel.value = v; sel.dispatchEvent(new Event('change')); }
+            });
+            sel.style.display = 'none';
+            sel.parentNode.insertBefore(sel._sp.el, sel.nextSibling);
+        } else {
+            sel._sp.setOptions(list, sel.value);
+        }
+        sel._sp.el.classList.toggle('pp-disabled', sel.disabled);
+    }
+
     // ---------- Render ----------
     function fillRoles() {
         $('usRoles').innerHTML = roles.map(function (r) {
-            return '<div class="us-role"><b><span class="us-badge us-badge-' + esc(r.key) + '">' + esc(r.label) + '</span></b>' +
+            return '<div class="us-role" data-role="' + esc(r.key) + '"><b><span class="us-badge us-badge-' + esc(r.key) + '">' + esc(r.label) + '</span></b>' +
                 '<p>' + esc(r.about) + '</p></div>';
         }).join('');
 
-        var selected = state.role;
-        $('usRole').innerHTML = '<option value="all">All roles</option>' + roles.map(function (r) {
-            return '<option value="' + esc(r.key) + '">' + esc(r.label) + '</option>';
-        }).join('');
-        $('usRole').value = selected;
+        if (!roleBox) {
+            roleBox = FilterSelect.create({
+                mount: $('usRole'),
+                icon: 'fa-user-shield',
+                allLabel: 'All roles',
+                options: [{ value: 'all', label: 'All roles' }].concat(roles.map(function (r) {
+                    return { value: r.key, label: esc(r.label) };
+                })),
+                onChange: function (v) { state.role = v; render(); }
+            });
+        }
 
         $('ufRole').innerHTML = '<option value="">Choose a role</option>' + roles.map(function (r) {
             return '<option value="' + esc(r.key) + '">' + esc(r.label) + '</option>';
         }).join('');
+
+        syncPicker($('ufRole'), 'fa-solid fa-user-shield');
+        syncPicker($('ufStatus'), 'fa-solid fa-circle-check');
     }
 
     function visible() {
@@ -130,6 +160,27 @@
         '</tr>';
     }
 
+    // Cards, chips aur dropdown sab ek saath select dikhayein
+    function syncSelectors() {
+        document.querySelectorAll('#usRoles .us-role').forEach(function (c) {
+            c.classList.toggle('selected', c.getAttribute('data-role') === state.role);
+        });
+
+        document.querySelectorAll('.us-stat').forEach(function (c) {
+            var k = c.getAttribute('data-card');
+            var on = (k === 'all' && state.filter === 'all' && state.role === 'all') ||
+                k === state.filter ||
+                (k === 'owners' && state.role === 'owner');
+            c.classList.toggle('selected', on);
+        });
+
+        document.querySelectorAll('#usChips .vd-chip').forEach(function (chip) {
+            chip.classList.toggle('active', chip.getAttribute('data-filter') === state.filter);
+        });
+
+        if (roleBox) { try { roleBox.setValue(state.role); } catch (e) { /* is role ka option nahi */ } }
+    }
+
     function render() {
         var list = visible();
         $('usRows').innerHTML = list.length
@@ -146,6 +197,8 @@
         document.querySelectorAll('#usChips .vd-chip').forEach(function (chip) {
             chip.querySelector('span').textContent = counts[chip.getAttribute('data-filter')];
         });
+
+        syncSelectors();
     }
 
     // ---------- Add / Edit ----------
@@ -170,18 +223,18 @@
         $('ufStatus').value = u ? (u.active ? 'active' : 'inactive') : 'active';
         $('ufStatus').disabled = !!(u && u.me);
         $('ufRole').disabled = !!(u && u.me);
-        $('ufPass').value = '';
+        syncPicker($('ufRole'), 'fa-solid fa-user-shield');
+        syncPicker($('ufStatus'), 'fa-solid fa-circle-check');
 
-        $('ufPassLabel').innerHTML = u ? 'New Password' : 'Password <span class="vd-req">*</span>';
-        $('ufPassHint').textContent = u ? 'Leave empty to keep the current password. Type a new one to reset it.' : '';
+        // Password: naye user ke liye khud ban jata hai, purane ke liye sirf reset
+        $('ufReset').checked = false;
+        $('ufPassNote').style.display = u ? 'none' : '';
+        $('ufPassNote').textContent = 'A temporary password is created automatically. You will see it once after saving, and the user must choose their own password when they first log in.';
+        $('ufResetWrap').style.display = (u && !u.me) ? '' : 'none';
 
         showRoleAbout();
         openModal('usFormModal');
         setTimeout(function () { $('ufName').focus(); }, 60);
-    }
-
-    function validPassword(p) {
-        return p.length >= 8 && /[A-Za-z]/.test(p) && /[0-9]/.test(p);
     }
 
     function save() {
@@ -192,7 +245,6 @@
         var email = $('ufEmail').value.trim();
         var phone = $('ufPhone').value.trim();
         var role = $('ufRole').value;
-        var pass = $('ufPass').value;
 
         if (name.length < 2) { setErr('ufName', 'Enter the full name (at least 2 letters)'); ok = false; }
 
@@ -205,9 +257,6 @@
         if (phone && !/^[0-9+\-\s()]+$/.test(phone)) { setErr('ufPhone', 'Phone can only have numbers, +, - and spaces'); ok = false; }
         if (!role) { setErr('ufRole', 'Choose a role'); ok = false; }
 
-        if (!editingId && !pass) { setErr('ufPass', 'Set a password for this user'); ok = false; }
-        else if (pass && !validPassword(pass)) { setErr('ufPass', 'Use at least 8 characters with letters and numbers'); ok = false; }
-
         if (!ok) { return; }
 
         var data = {
@@ -218,17 +267,19 @@
             role: role,
             active: $('ufStatus').value === 'active'
         };
-        if (pass) { data.password = pass; }
+        if (editingId && $('ufReset').checked) { data.reset_password = true; }
 
-        var request = editingId ? api('PUT', '/users/' + editingId, data) : api('POST', '/users', data);
+        var isNew = !editingId;
+        var request = isNew ? api('POST', '/users', data) : api('PUT', '/users/' + editingId, data);
 
-        request.then(function () {
-            toast(editingId ? 'User updated' : 'User added');
+        request.then(function (res) {
+            toast(isNew ? 'User added' : 'User updated');
             closeModal('usFormModal');
             load();
+            if (res.temp_password) { showTemp(name, res.temp_password, isNew); }
         }).catch(function (err) {
             var e = err.errors || {};
-            var map = { name: 'ufName', email: 'ufEmail', phone: 'ufPhone', role: 'ufRole', password: 'ufPass' };
+            var map = { name: 'ufName', email: 'ufEmail', phone: 'ufPhone', role: 'ufRole' };
             var shown = false;
             Object.keys(map).forEach(function (k) {
                 if (e[k]) { setErr(map[k], e[k][0]); shown = true; }
@@ -236,6 +287,25 @@
             if (!shown) { toast(err.message || 'Could not save user', 'err'); }
         });
     }
+
+    // Temporary password sirf ek dafa dikhta hai
+    function showTemp(name, pass, isNew) {
+        $('usPassText').textContent = (isNew ? 'Account created for ' : 'New password for ') + name + '. Give them this temporary password:';
+        $('usTempPass').textContent = pass;
+        openModal('usPassModal');
+    }
+
+    $('usCopy').addEventListener('click', function () {
+        var text = $('usTempPass').textContent;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(
+                function () { toast('Password copied'); },
+                function () { toast('Select the password and copy it', 'err'); }
+            );
+        } else {
+            toast('Select the password and copy it', 'err');
+        }
+    });
 
     $('usNew').addEventListener('click', function () { openForm(null); });
     $('usSave').addEventListener('click', save);
@@ -259,28 +329,47 @@
             .catch(function (err) { toast(err.message || 'Could not change status', 'err'); });
     });
 
-    // ---------- Popups, search, filters ----------
+    // ---------- Popups ----------
     document.addEventListener('click', function (e) {
         var closer = e.target.closest('[data-close]');
         if (closer) { closeModal(closer.getAttribute('data-close')); return; }
-        if (e.target.classList.contains('vd-modal-overlay')) { e.target.classList.remove('open'); }
+        if (e.target.classList.contains('vd-modal-overlay') && !e.target.hasAttribute('data-sticky')) {
+            e.target.classList.remove('open');
+        }
     });
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-            document.querySelectorAll('.vd-modal-overlay.open').forEach(function (m) { m.classList.remove('open'); });
+            document.querySelectorAll('.vd-modal-overlay.open:not([data-sticky])').forEach(function (m) { m.classList.remove('open'); });
         }
     });
 
+    // ---------- Search, chips, dropdown ----------
     $('usSearch').addEventListener('input', function () { state.search = this.value; render(); });
-    $('usRole').addEventListener('change', function () { state.role = this.value; render(); });
     $('usChips').addEventListener('click', function (e) {
         var chip = e.target.closest('.vd-chip');
         if (!chip) { return; }
-        document.querySelectorAll('#usChips .vd-chip').forEach(function (c) { c.classList.remove('active'); });
-        chip.classList.add('active');
         state.filter = chip.getAttribute('data-filter');
         render();
+    });
+
+    // ---------- Cards par click: filter lag jaye, dobara click par hat jaye ----------
+    $('usRoles').addEventListener('click', function (e) {
+        var card = e.target.closest('.us-role');
+        if (!card) { return; }
+        var key = card.getAttribute('data-role');
+        state.role = state.role === key ? 'all' : key;
+        render();
+    });
+
+    document.querySelectorAll('.us-stat').forEach(function (card) {
+        card.addEventListener('click', function () {
+            var k = this.getAttribute('data-card');
+            if (k === 'all') { state.filter = 'all'; state.role = 'all'; }
+            else if (k === 'owners') { state.role = state.role === 'owner' ? 'all' : 'owner'; }
+            else { state.filter = state.filter === k ? 'all' : k; }
+            render();
+        });
     });
 
     load();

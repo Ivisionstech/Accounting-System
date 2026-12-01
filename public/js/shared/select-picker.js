@@ -27,7 +27,9 @@
                 return options.filter(function (o) { return o.value === v; })[0] || null;
             }
 
+            // opts.noIcon: true ho to icon nahi dikhta (bohat chhote selector ke liye)
             function iconHtml(o) {
+                if (opts.noIcon) { return ''; }
                 return '<span class="pp-av"><i class="' + esc(o && o.icon ? o.icon : 'fa-solid fa-list') + '"></i></span>';
             }
 
@@ -49,8 +51,10 @@
 
             function position() {
                 var r = el.getBoundingClientRect();
-                panel.style.width = r.width + 'px';
-                panel.style.left = r.left + 'px';
+                // Panel kam se kam 180px chaura, taake lamba naam kate nahi; screen se bahar na jaye
+                var w = Math.max(r.width, 180);
+                panel.style.width = w + 'px';
+                panel.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
                 var listH = panel.offsetHeight || 150;
                 if (window.innerHeight - r.bottom < listH + 20 && r.top > listH) {
                     panel.style.top = 'auto';

@@ -1,14 +1,15 @@
-
 @extends('layout.app')
 
 @section('title', 'Activity Log')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/vendors/vendors.css') }}">
+<link rel="stylesheet" href="{{ asset('css/shared/date-filter.css') }}">
 <link rel="stylesheet" href="{{ asset('css/audit/audit.css') }}">
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/shared/date-filter.js') }}"></script>
 <script src="{{ asset('js/audit/audit.js') }}"></script>
 @endpush
 
@@ -28,18 +29,8 @@
             <input type="text" id="auSearch" placeholder="Search by person, record or detail">
         </div>
 
-        <select class="vd-sort" id="auUser"></select>
-
-        <select class="vd-sort" id="auAction">
-            <option value="">All actions</option>
-            <option value="created">Added</option>
-            <option value="updated">Changed</option>
-            <option value="deleted">Deleted</option>
-            <option value="login">Logged in</option>
-            <option value="logout">Logged out</option>
-            <option value="password_reset">Password reset</option>
-            <option value="password_changed">Password changed</option>
-        </select>
+        <div id="auUser"></div>
+        <div id="auAction"></div>
 
         <label class="au-date"><span>From</span><input type="date" class="vd-input" id="auFrom"></label>
         <label class="au-date"><span>To</span><input type="date" class="vd-input" id="auTo"></label>

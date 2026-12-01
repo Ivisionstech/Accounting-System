@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Models\Account;
 use App\Services\AccountLedger;
+use App\Services\PartyBalance;
+use App\Models\GeneralVoucherLine;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -15,7 +17,12 @@ class VendorController extends Controller
 {
     public function index()
     {
-        $vendors = Vendor::with(['payments', 'purchases.items', 'purchases.payments'])->orderBy('id')->get()->map(function ($v) {
+        // General Entry ki lines jo vendor par hain
+        $general = GeneralVoucherLine::tableReady()
+            ? GeneralVoucherLine::with('voucher')->where('party_type', 'vendor')->get()->groupBy('party_id')
+            : collect();
+
+        $vendors = Vendor::with(['payments', 'purchases.items', 'purchases.payments'])->orderBy('id')->get()->map(function ($v) use ($general) {
             $vendorPaid = round((float) $v->payments->sum('amount'), 2);
             $openingLeft = max(round($v->opening - $vendorPaid, 2), 0);
 
@@ -54,6 +61,23 @@ class VendorController extends Controller
                 $history[] = ['date' => $x->date, 'amount' => $x->amount, 'method' => $x->method, 'note' => $x->note ?? ''];
             }
 
+            // Hum ne vendor ko diya (credit) = plus, vendor ne hamein diya (debit) = minus
+            $onAccount = 0;
+            foreach ($general->get($v->id, collect()) as $line) {
+                $given = (float) $line->credit - (float) $line->debit;
+                $onAccount += $given;
+                $no = $line->voucher ? $line->voucher->number() : 'General entry';
+
+                $history[] = [
+                    'date' => $line->voucher ? $line->voucher->date : null,
+                    'amount' => $given,
+                    'method' => 'General entry',
+                    'note' => trim(($given >= 0 ? 'Paid on account' : 'Received from vendor') . ' (' . $no . ')' . ($line->description ? ' - ' . $line->description : '')),
+                ];
+            }
+            $onAccount = round($onAccount, 2);
+            $net = round($openingLeft + $purchasesBalance - $onAccount, 2);
+
             usort($history, function ($a, $b) { return strcmp($b['date'], $a['date']); });
             usort($purchaseRows, function ($a, $b) { return strcmp($b['date'], $a['date']); });
 
@@ -69,8 +93,9 @@ class VendorController extends Controller
                 'notes' => $v->notes ?? '',
                 'status' => $v->status,
                 'terms' => $v->terms,
-                'balance' => round($openingLeft + $purchasesBalance, 2),
-                'paid' => round($vendorPaid + $purchasesPaid, 2),
+                'balance' => max($net, 0),
+                'advance' => max(-$net, 0),
+                'paid' => round($vendorPaid + $purchasesPaid + max($onAccount, 0), 2),
                 'dueIn' => $dueIn,
                 'pinned' => $v->pinned,
                 'createdAgo' => (int) $v->created_at->diffInDays(now()),
@@ -132,6 +157,10 @@ class VendorController extends Controller
             return response()->json(['message' => 'Vendors with purchases cannot be deleted'], 422);
         }
 
+        if (GeneralVoucherLine::tableReady() && GeneralVoucherLine::where('party_type', 'vendor')->where('party_id', $vendor->id)->exists()) {
+            return response()->json(['message' => 'This vendor has General Entries. Delete those entries first.'], 422);
+        }
+
         DB::transaction(function () use ($vendor) {
             foreach ($vendor->payments()->pluck('id') as $id) {
                 AccountLedger::forget('vendor_payment', $id);
@@ -153,6 +182,9 @@ class VendorController extends Controller
             ->filter(function ($p) { return $p->balance() > 0; });
 
         $payable = round($openingLeft + $unpaid->sum(function ($p) { return $p->balance(); }), 2);
+
+        // Advance (General Entry) pehle diya ho to utna kam dena baqi hai
+        $payable = max(round($payable + PartyBalance::delta('vendor', $vendor->id), 2), 0);
 
         $data = $request->validate([
             'amount' => 'required|numeric|gt:0|lte:' . $payable,

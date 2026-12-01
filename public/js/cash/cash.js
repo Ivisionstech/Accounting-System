@@ -24,6 +24,9 @@
             base.icon = 'fa-right-left'; base.title = isIn ? 'Transfer from bank' : 'Transfer to bank';
         } else if (r.kind === 'adjustment') {
             base.icon = 'fa-scale-balanced'; base.title = 'Cash count adjustment';
+        } else if (r.kind === 'general') {
+            base.icon = 'fa-pen-to-square'; base.title = 'General entry'; base.chip = r.category || '';
+            base.sub = [r.party, r.note, r.reference ? 'Ref ' + r.reference : ''].filter(Boolean).join(' · ');
         }
 
         return base;
@@ -37,6 +40,7 @@
         if (r.kind === 'expense') { return 'Expense: ' + (r.category || 'Other'); }
         if (r.kind === 'transfer') { return isIn ? 'From bank' : 'To bank'; }
         if (r.kind === 'adjustment') { return 'Cash count adjustment'; }
+        if (r.kind === 'general') { return 'General entry'; }
         return isIn ? 'Added by hand' : 'Taken out by hand';
     }
 

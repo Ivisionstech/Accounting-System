@@ -1,5 +1,5 @@
 // ---------- Company details (filled from Company Settings) ----------
-var COMPANY = { name: 'Your Company', address: 'Company address', phone: '0300 0000000' };
+var COMPANY = { name: 'Your Company', address: 'Company address', phone: '0300 0000000', email: '', registration_number: '', contact_phone: '', whatsapp: '', contact_email: '', website: '' };
 
 // ---------- Small helper functions ----------
 function $(id) { return document.getElementById(id); }
@@ -94,11 +94,42 @@ function loadCustomers() {
     });
 }
 
+// Tareekh Settings ke date format mein
+function fd(s) { return typeof formatDate === 'function' ? formatDate(s) : s; }
+
+// Company ki chhoti lines: address, phone / WhatsApp, email / website, registration number
+function contactLines(co) {
+    var lines = [];
+    if (co.address) { lines.push(esc(co.address)); }
+
+    var l2 = [];
+    var phone = co.contact_phone || co.phone;
+    if (phone) { l2.push(esc(phone)); }
+    if (co.whatsapp) { l2.push('WhatsApp ' + esc(co.whatsapp)); }
+    if (l2.length) { lines.push(l2.join(' &middot; ')); }
+
+    var l3 = [];
+    var mail = co.contact_email || co.email;
+    if (mail) { l3.push(esc(mail)); }
+    if (co.website) { l3.push(esc(co.website)); }
+    if (l3.length) { lines.push(l3.join(' &middot; ')); }
+
+    if (co.registration_number) { lines.push('Reg # ' + esc(co.registration_number)); }
+
+    return lines.join('<br>');
+}
+
 function loadCompany() {
     return api('GET', '/company/info').then(function (data) {
         COMPANY.name = data.name || COMPANY.name;
         COMPANY.address = data.address || COMPANY.address;
         COMPANY.phone = data.phone || COMPANY.phone;
+        COMPANY.email = data.email || '';
+        COMPANY.registration_number = data.registration_number || '';
+        COMPANY.contact_phone = data.contact_phone || '';
+        COMPANY.whatsapp = data.whatsapp || '';
+        COMPANY.contact_email = data.contact_email || '';
+        COMPANY.website = data.website || '';
     });
 }
 
@@ -153,6 +184,20 @@ function statusOf(inv) {
     return 'Unpaid';
 }
 
+// POS se bani sale ("POS-0001") ki pehchan, aur paisa Cash se aaya ya Bank se
+function posTag(inv) {
+    return String(inv.no).indexOf('POS-') === 0 ? ' <span class="pos-tag">POS</span>' : '';
+}
+
+function methodText(inv) {
+    var seen = [];
+    (inv.payments || []).forEach(function (p) {
+        var m = String(p.method || '').trim();
+        if (m && seen.indexOf(m) === -1) { seen.push(m); }
+    });
+    return seen.length ? ' &middot; ' + esc(seen.join(' + ')) : '';
+}
+
 function isOverdue(inv) { return statusOf(inv) !== 'Paid' && daysUntil(inv.due) < 0; }
 
 function findInv(no) { return invoices.find(function (i) { return i.no === no; }); }
@@ -200,7 +245,7 @@ function billInner(inv, logoSrc) {
     var payRows = '';
     (inv.payments || []).forEach(function (p) {
         var how = p.reference ? 'Ref ' + p.reference : '';
-        payRows += '<tr><td>' + esc(p.date) + '</td>' +
+        payRows += '<tr><td>' + esc(fd(p.date)) + '</td>' +
             '<td>' + esc(p.account || '-') + (how ? '<div class="bill-small">' + esc(how) + '</div>' : '') + '</td>' +
             '<td>' + esc(p.by || '-') + '</td>' +
             '<td class="r">' + money(p.amount) + '</td></tr>';
@@ -214,9 +259,9 @@ function billInner(inv, logoSrc) {
     return '<div class="bill-top">' +
         '<div class="bill-brand">' +
             (logo ? '<img class="bill-logo" src="' + esc(logo) + '" alt="">' : '') +
-            '<div><div class="bill-co">' + esc(COMPANY.name) + '</div><div class="bill-small">' + esc(COMPANY.address) + '<br>' + esc(COMPANY.phone) + '</div></div>' +
+            '<div><div class="bill-co">' + esc(COMPANY.name) + '</div><div class="bill-small">' + contactLines(COMPANY) + '</div></div>' +
         '</div>' +
-        '<div class="bill-right"><div class="bill-title">INVOICE</div><div class="bill-small">No: ' + esc(inv.no) + '<br>Date: ' + esc(inv.date) + '<br>Due: ' + esc(inv.due) + '</div></div>' +
+        '<div class="bill-right"><div class="bill-title">INVOICE</div><div class="bill-small">No: ' + esc(inv.no) + '<br>Date: ' + esc(fd(inv.date)) + '<br>Due: ' + esc(fd(inv.due)) + '</div></div>' +
         '</div>' +
         '<div class="bill-to"><span>Bill To</span><b>' + esc(inv.customer) + '</b></div>' +
         '<table class="bill-table"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -345,13 +390,13 @@ function renderTable() {
         var badge = s === 'Paid' ? 'b-green' : (s === 'Partial' ? 'b-amber' : 'b-red');
 
         html += '<tr data-no="' + inv.no + '">' +
-            '<td>' + esc(inv.date) + '</td>' +
-            '<td><b>' + esc(inv.no) + '</b></td>' +
+            '<td>' + esc(fd(inv.date)) + '</td>' +
+            '<td><b>' + esc(inv.no) + '</b>' + posTag(inv) + '</td>' +
             '<td>' + esc(inv.customer) + '</td>' +
-            '<td>' + esc(inv.due) + dueTag(inv) + '</td>' +
+            '<td>' + esc(fd(inv.due)) + dueTag(inv) + '</td>' +
             '<td><b>' + money(t.total) + '</b></td>' +
             '<td><div class="limit-bar"><div class="limit-fill f-ok" style="width:' + pct + '%"></div></div>' +
-            '<div class="paid-text">' + money(inv.paid) + ' paid</div></td>' +
+            '<div class="paid-text">' + money(inv.paid) + ' paid' + methodText(inv) + '</div></td>' +
             '<td><span class="badge ' + badge + '">' + s + '</span></td>' +
             '<td><div class="acts">' +
             '<button class="act" data-act="menu" title="Quick actions"><i class="fa-solid fa-ellipsis-vertical"></i></button>' +
@@ -471,7 +516,7 @@ function savePay() {
     if (amount > Math.round(t.balance)) { $('pay-error').textContent = 'Can not be more than balance.'; return; }
     if (!date) { $('pay-error').textContent = 'Choose the payment date.'; return; }
     if (date > iso(0)) { $('pay-error').textContent = 'Date cannot be in the future.'; return; }
-    if (date < inv.date) { $('pay-error').textContent = 'Date cannot be before the invoice date (' + inv.date + ').'; return; }
+    if (date < inv.date) { $('pay-error').textContent = 'Date cannot be before the invoice date (' + fd(inv.date) + ').'; return; }
     if (!accountId) { $('pay-error').textContent = 'Choose where the money was received.'; return; }
 
 
