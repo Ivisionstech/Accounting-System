@@ -3,10 +3,16 @@
 @section('title', 'Sign in')
 
 @section('form')
+@include('auth._tabs', ['active' => 'login'])
+
 <form class="ax-form @if ($errors->any()) shake @endif" method="POST" action="/login" id="authForm" novalidate>
     @csrf
     <h1 class="ax-title">Welcome back</h1>
     <p class="ax-sub">Sign in to continue to your books.</p>
+
+    @if (session('status'))
+    <div class="ax-alert ok"><i class="fa-solid fa-circle-check"></i><span>{{ session('status') }}</span></div>
+    @endif
 
     <div class="ax-field">
         <label>Email <span>*</span></label>
@@ -31,6 +37,10 @@
     </div>
 
     <button type="submit" class="ax-btn" id="authBtn"><span>Sign In</span><i class="fa-solid fa-arrow-right"></i></button>
+
+    @if (config('signup.enabled'))
+    <p class="ax-switch">New here? <a href="/signup">Create an account</a></p>
+    @endif
     <p class="ax-foot">AccountPro &copy; {{ date('Y') }}</p>
 </form>
 @endsection

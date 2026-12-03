@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -30,6 +31,14 @@ class AuthController extends Controller
             'email.email' => 'Enter a valid email address.',
             'password.required' => 'Enter your password.',
         ]);
+
+        // Sign up wala account jo abhi owner ne activate nahi kiya: saaf batao (sirf sahi password par)
+        $waiting = User::where('email', $cred['email'])->first();
+        if ($waiting && !$waiting->active && Hash::check($cred['password'], $waiting->password)) {
+            return back()
+                ->withErrors(['email' => 'Your account is waiting for the owner to approve it. Please try again later.'])
+                ->onlyInput('email');
+        }
 
         $ok = Auth::attempt([
             'email' => $cred['email'],
@@ -63,6 +72,57 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/login');
+    }
+
+    public function showSignup()
+    {
+        if (!config('signup.enabled')) {
+            return redirect('/login');
+        }
+
+        if (User::count() === 0) {
+            return redirect('/setup');
+        }
+
+        return view('auth.signup');
+    }
+
+    // Naya account "inactive" banta hai. Owner Users page se role de kar activate karta hai.
+    public function signup(Request $request)
+    {
+        if (!config('signup.enabled')) {
+            return redirect('/login');
+        }
+
+        // Bots ka jaal bhara hua ho to chup chap wapas bhej do
+        if ($request->filled('website')) {
+            return redirect('/login');
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|min:2|max:80',
+            'email' => 'required|email|max:120|unique:users,email',
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], [
+            'name.required' => 'Enter your name.',
+            'email.required' => 'Enter your email.',
+            'email.email' => 'Enter a valid email address.',
+            'email.unique' => 'This email is already used.',
+            'password.required' => 'Choose a password.',
+            'password.confirmed' => 'The two passwords do not match.',
+        ]);
+
+        User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'role' => 'staff',
+            'active' => false,
+            'must_change_password' => false,
+            'job_title' => 'Sign-up request',
+        ]);
+
+        return redirect('/login')->with('status', 'Request sent! The owner will activate your account, then you can sign in.');
     }
 
     public function showSetup()

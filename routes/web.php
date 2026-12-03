@@ -30,6 +30,8 @@ use App\Http\Controllers\DayBookController;
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/signup', [AuthController::class, 'showSignup']);
+Route::post('/signup', [AuthController::class, 'signup'])->middleware('throttle:5,1');
 Route::get('/setup', [AuthController::class, 'showSetup']);
 Route::post('/setup', [AuthController::class, 'setup'])->middleware('throttle:10,1');
 
