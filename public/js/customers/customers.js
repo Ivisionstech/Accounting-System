@@ -377,8 +377,7 @@ function openModal(id) {
     $('f-city').value = c ? c.city : '';
     $('f-address').value = c ? c.address : '';
     $('f-limit').value = c ? c.limit : '';
-    $('f-opening').value = c ? Math.abs(c.opening) : '';
-    typePicker.set(c && c.opening < 0 ? 'payable' : 'receivable');
+    $('f-opening').value = c ? c.opening : '';
     partyPicker.set('customer');
     $('f-party-wrap').style.display = c ? 'none' : '';
     $('f-notes').value = c ? c.notes : '';
@@ -396,8 +395,7 @@ function saveCustomer() {
         return;
     }
 
-    var amount = Math.abs(parseFloat($('f-opening').value) || 0);
-    var opening = typePicker.get() === 'payable' ? -amount : amount;
+    var opening = parseFloat($('f-opening').value) || 0;
 
     var data = {
         name: name, phone: phone,
@@ -417,8 +415,8 @@ function saveCustomer() {
                 closeModal();
                 loadCustomers();
             })
-            .catch(function () {
-                $('form-error').textContent = 'Could not update. Please check the details.';
+            .catch(function (err) {
+                $('form-error').textContent = (err && err.message) ? err.message : 'Could not update. Please check the details.';
             });
     } else {
         data.party_type = partyPicker.get() === 'both' ? 'both' : 'customer';
@@ -448,8 +446,8 @@ function saveCustomer() {
                 closeModal();
                 loadCustomers();
             })
-            .catch(function () {
-                $('form-error').textContent = 'Could not save. Please check the details.';
+            .catch(function (err) {
+                $('form-error').textContent = (err && err.message) ? err.message : 'Could not save. Please check the details.';
             });
     }
 }
@@ -762,16 +760,6 @@ $('st-cancel').addEventListener('click', closeStatement);
 stModal.addEventListener('click', function (e) { if (e.target === stModal) closeStatement(); });
 
 // ---------- Buttons and clicks ----------
-// ---------- Opening Balance Type ka dropdown ----------
-var typePicker = SelectPicker.create({
-    options: [
-        { value: 'receivable', label: 'Receivable', note: 'Customer owes us', icon: 'fa-solid fa-hand-holding-dollar' },
-        { value: 'payable', label: 'Payable', note: 'We owe customer', icon: 'fa-solid fa-wallet' }
-    ],
-    value: 'receivable'
-});
-$('f-type-box').appendChild(typePicker.el);
-
 // ---------- Party Type: Customer ya Customer + Vendor ----------
 var partyPicker = SelectPicker.create({
     options: [
