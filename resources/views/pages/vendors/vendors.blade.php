@@ -193,6 +193,11 @@
                     <div id="fStatusBox"></div>
                 </div>
 
+                <div class="vd-field" id="fPartyWrap">
+                    <label>Party Type</label>
+                    <div id="fPartyBox"></div>
+                </div>
+
                 <div class="vd-field vd-full">
                     <label>Address</label>
                     <input type="text" class="vd-input" id="fAddress" maxlength="150" placeholder="Street address">

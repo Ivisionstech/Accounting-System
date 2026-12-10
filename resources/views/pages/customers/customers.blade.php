@@ -105,6 +105,10 @@
                 <label>Opening Balance Type</label>
                 <div id="f-type-box"></div>
             </div>
+            <div id="f-party-wrap">
+                <label>Party Type</label>
+                <div id="f-party-box"></div>
+            </div>
             <div class="full"><label>Address</label><input type="text" id="f-address" placeholder="Full address"></div>
             <div class="full"><label>Notes</label><input type="text" id="f-notes" placeholder="e.g. Pays on the 15th"></div>
         </div>

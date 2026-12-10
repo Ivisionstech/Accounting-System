@@ -379,6 +379,8 @@ function openModal(id) {
     $('f-limit').value = c ? c.limit : '';
     $('f-opening').value = c ? Math.abs(c.opening) : '';
     typePicker.set(c && c.opening < 0 ? 'payable' : 'receivable');
+    partyPicker.set('customer');
+    $('f-party-wrap').style.display = c ? 'none' : '';
     $('f-notes').value = c ? c.notes : '';
 
     $('modal').classList.add('show');
@@ -419,9 +421,30 @@ function saveCustomer() {
                 $('form-error').textContent = 'Could not update. Please check the details.';
             });
     } else {
+        data.party_type = partyPicker.get() === 'both' ? 'both' : 'customer';
         sendJson('POST', '/customers', data)
             .then(function () {
-                toast('New customer added');
+                if (partyPicker.get() !== 'both') { return 'customer'; }
+                var digits = phone.replace(/\D/g, '');
+                return sendJson('POST', '/vendors', {
+                    name: name,
+                    company: '',
+                    category: 'Raw Material',
+                    phone: digits.length === 11 ? digits.slice(0, 4) + '-' + digits.slice(4) : phone,
+                    email: data.email,
+                    city: data.city,
+                    address: data.address,
+                    notes: data.notes,
+                    status: 'active',
+                    terms: 30,
+                    balance: 0,
+                    party_type: 'both'
+                }).then(function () { return 'both'; })
+                  .catch(function () { return 'customer-only'; });
+            })
+            .then(function (r) {
+                toast(r === 'both' ? 'Customer and vendor added'
+                    : (r === 'customer-only' ? 'Customer added, but vendor could not be created' : 'New customer added'));
                 closeModal();
                 loadCustomers();
             })
@@ -681,7 +704,6 @@ function statementHtml(c, co, range) {
             '<tbody>' + rows + '</tbody></table>' +
         '<div style="margin-top:12px;text-align:right;color:#64748b;font-size:12px;">Total debit: <b>' + money(totalDebit) + '</b> &nbsp;|&nbsp; Total credit: <b>' + money(totalCredit) + '</b></div>' +
         '<div class="st-close">' + closing + '</div>' +
-        '<div class="st-note">Dr (debit) = invoice created, customer owes us. Cr (credit) = payment received. Balance Cr = we owe the customer.</div>' +
     '</div>';
 }
 
@@ -749,6 +771,16 @@ var typePicker = SelectPicker.create({
     value: 'receivable'
 });
 $('f-type-box').appendChild(typePicker.el);
+
+// ---------- Party Type: Customer ya Customer + Vendor ----------
+var partyPicker = SelectPicker.create({
+    options: [
+        { value: 'customer', label: 'Customer', note: 'We sell to them', icon: 'fa-solid fa-user' },
+        { value: 'both', label: 'Customer & Vendor', note: 'We sell and buy', icon: 'fa-solid fa-right-left' }
+    ],
+    value: 'customer'
+});
+$('f-party-box').appendChild(partyPicker.el);
 $('cust-body').addEventListener('click', function (e) {
     var row = e.target.closest('tr');
     if (!row) return;

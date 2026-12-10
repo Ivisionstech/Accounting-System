@@ -344,3 +344,8 @@ body.ax-body {
     .ax-stamp { opacity: 1; }
     .ax-world { transform: rotateX(-22deg) rotateY(-24deg); }
 }
+
+/* ---------- iVisionsTech logo ---------- */
+.ax-logo-chip { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 14px; background: #fff; box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+.ax-logo { display: block; height: 42px; width: auto; max-width: 220px; object-fit: contain; }
+.ax-mobile-brand .ax-logo { height: 38px; }

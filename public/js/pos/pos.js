@@ -705,6 +705,11 @@
     $('payDone').addEventListener('click', completeSale);
     $('receiptPrint').addEventListener('click', function () { if (lastReceipt) { printReceipt(lastReceipt, lastChange); } });
     $('receiptNew').addEventListener('click', function () { closeModal('receiptModal'); $('posSearch').focus(); });
+    if ($('receiptInvoice')) {
+        $('receiptInvoice').addEventListener('click', function () {
+            if (lastReceipt) { window.open('/invoices?open=' + encodeURIComponent(lastReceipt.no), '_blank'); }
+        });
+    }
 
     $('heldList').addEventListener('click', function (e) {
         var btn = e.target.closest('[data-a]');

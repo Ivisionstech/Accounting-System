@@ -29,6 +29,9 @@
             </div>
             <button type="button" class="vd-btn-ghost" id="posTodayBtn"><i class="fa-solid fa-chart-simple"></i> Today</button>
             <button type="button" class="vd-btn-ghost" id="posHeldBtn"><i class="fa-solid fa-pause"></i> Held <span class="pos-badge" id="posHeldCount">0</span></button>
+            @if (auth()->user()->hasPermission('sales'))
+            <a href="/invoices" class="vd-btn-ghost" id="posInvoiceBtn" style="text-decoration:none;"><i class="fa-solid fa-file-invoice"></i> Invoice</a>
+            @endif
         </div>
         <div class="pos-cats" id="posCats"></div>
         <div class="pos-grid" id="posGrid"></div>
@@ -115,7 +118,14 @@
             <h3><i class="fa-solid fa-circle-check" style="color:#16a34a"></i> Sale complete</h3>
             <button type="button" class="vd-close" data-close="receiptModal"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="vd-modal-body"><div id="receiptBox"></div></div>
+        <div class="vd-modal-body">
+            <div id="receiptBox"></div>
+            @if (auth()->user()->hasPermission('sales'))
+            <button type="button" class="vd-btn-ghost" id="receiptInvoice" style="width:100%;margin-top:12px;justify-content:center;">
+                <i class="fa-solid fa-file-invoice"></i> View Invoice
+            </button>
+            @endif
+        </div>
         <div class="vd-modal-foot">
             <button type="button" class="vd-btn-ghost" id="receiptPrint"><i class="fa-solid fa-print"></i> Print receipt</button>
             <button type="button" class="vd-btn-primary" id="receiptNew"><i class="fa-solid fa-plus"></i> New sale</button>

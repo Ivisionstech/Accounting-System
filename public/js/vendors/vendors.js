@@ -517,6 +517,15 @@
         value: 'active'
     });
     $('fStatusBox').appendChild(statusPicker.el);
+
+    var partyPicker = SelectPicker.create({
+        options: [
+            { value: 'vendor', label: 'Vendor', note: 'We buy from them', icon: 'fa-solid fa-truck' },
+            { value: 'both', label: 'Vendor & Customer', note: 'We buy and sell', icon: 'fa-solid fa-right-left' }
+        ],
+        value: 'vendor'
+    });
+    $('fPartyBox').appendChild(partyPicker.el);
     function openForm(v) {
         editingId = v ? v.id : null;
         $('vdFormTitle').textContent = v ? 'Edit Vendor' : 'Add Vendor';
@@ -532,6 +541,8 @@
         $('fAddress').value = v ? v.address : '';
         $('fNotes').value = v ? v.notes : '';
         statusPicker.set(v ? v.status : 'active');
+        partyPicker.set('vendor');
+        $('fPartyWrap').style.display = v ? 'none' : '';
         $('fTerms').value = v ? v.terms : 30;
         $('fBalance').value = v ? v.balance : '';
         $('fBalance').disabled = !!v;
@@ -631,10 +642,28 @@
                 .catch(function () { toast('Could not update vendor'); });
         } else {
             data.balance = balance;
+            data.party_type = partyPicker.get() === 'both' ? 'both' : 'vendor';
             api('POST', '/vendors', data)
                 .then(function () {
+                    if (partyPicker.get() !== 'both') { return 'vendor'; }
+                    return api('POST', '/customers', {
+                        name: name,
+                        phone: phone,
+                        whatsapp: '',
+                        email: email,
+                        city: data.city,
+                        address: data.address,
+                        limit: 0,
+                        opening: 0,
+                        notes: data.notes,
+                        party_type: 'both'
+                    }).then(function () { return 'both'; })
+                      .catch(function () { return 'vendor-only'; });
+                })
+                .then(function (r) {
                     state.page = 1;
-                    toast('Vendor added');
+                    toast(r === 'both' ? 'Vendor and customer added'
+                        : (r === 'vendor-only' ? 'Vendor added, but customer could not be created' : 'Vendor added'));
                     closeModal('vdFormModal');
                     loadVendors();
                 })

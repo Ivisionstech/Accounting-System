@@ -22,8 +22,7 @@
         <!-- ===== Left: brand + 3D accounting scene ===== -->
         <section class="ax-art">
             <div class="ax-brand">
-                <span class="ax-brand-logo">A</span>
-                <span>Account<b>Pro</b></span>
+                <span class="ax-logo-chip"><img class="ax-logo" src="{{ asset('images/ivisionstech-logo.png') }}" alt="iVisionsTech" onerror="this.onerror=null;this.src='https://ivisionstech.com/wp-content/uploads/2024/02/cropped-ivt-black-logo-1-e1749545860631.webp'"></span>
             </div>
 
             <h2 class="ax-hero">Your books,<br><em>always balanced.</em></h2>
@@ -86,7 +85,7 @@
         <!-- ===== Right: form ===== -->
         <section class="ax-formside">
             <div class="ax-shell">
-                <div class="ax-mobile-brand"><span class="ax-brand-logo">A</span><span>Account<b>Pro</b></span></div>
+                <div class="ax-mobile-brand"><img class="ax-logo" src="{{ asset('images/ivisionstech-logo.png') }}" alt="iVisionsTech" onerror="this.onerror=null;this.src='https://ivisionstech.com/wp-content/uploads/2024/02/cropped-ivt-black-logo-1-e1749545860631.webp'"></div>
                 @yield('form')
             </div>
         </section>

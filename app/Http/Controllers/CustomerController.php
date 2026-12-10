@@ -168,8 +168,9 @@ class CustomerController extends Controller
             'limit' => 'required|numeric',
             'opening' => 'required|numeric',
             'notes' => 'nullable|string',
+            'party_type' => 'nullable|in:customer,both',
         ]);
-
+        $data['party_type'] = $data['party_type'] ?? 'customer';
         $customer = Customer::create($data);
 
         return response()->json(['id' => $customer->id]);

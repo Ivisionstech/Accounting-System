@@ -133,3 +133,6 @@
     color: #fff;
     background: linear-gradient(135deg, var(--main, #14b8a6), var(--main-light, #34d399));
 }
+
+/* Dark mode mein kala logo bhi saaf dikhe */
+[data-mode="dark"] #sidebarLogo { background: #fff; padding: 6px 10px; border-radius: 10px; }

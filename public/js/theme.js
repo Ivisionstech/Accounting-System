@@ -109,7 +109,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Sidebar logo: if there is a logo, show it instead of the "A" icon
+// Sidebar logo: Settings mein logo na ho to iVisionsTech ka logo dikhta hai
+var DEFAULT_LOGO = '/images/ivisionstech-logo.png';
+var DEFAULT_LOGO_FALLBACK = 'https://ivisionstech.com/wp-content/uploads/2024/02/cropped-ivt-black-logo-1-e1749545860631.webp';
+
 function applySidebarLogo() {
     var img = document.getElementById('sidebarLogo');
     var icon = document.getElementById('sidebarIcon');
@@ -117,17 +120,11 @@ function applySidebarLogo() {
 
     var title = document.getElementById('sidebarTitle');
 
-    if (BRAND.logo) {
-        img.src = BRAND.logo;
-        img.style.display = 'block';
-        icon.style.display = 'none';
-        if (title) { title.style.display = 'none'; }   // logo ho to naam nahi dikhana
-    } else {
-        img.removeAttribute('src');
-        img.style.display = 'none';
-        icon.style.display = '';
-        if (title) { title.style.display = ''; }
-    }
+    img.onerror = function () { img.onerror = null; img.src = DEFAULT_LOGO_FALLBACK; };
+    img.src = BRAND.logo || DEFAULT_LOGO;
+    img.style.display = 'block';
+    icon.style.display = 'none';
+    if (title) { title.style.display = 'none'; }   // logo ho to naam nahi dikhana
 }
 
 document.addEventListener('DOMContentLoaded', applySidebarLogo);

@@ -10,6 +10,6 @@ return [
     | false: sign up band, sirf owner Users page se naye user banata hai.
     | .env mein ALLOW_SIGNUP=false likh kar band kar sakte hain.
     */
-    'enabled' => env('ALLOW_SIGNUP', true),
+    'enabled' => false,
 
 ];

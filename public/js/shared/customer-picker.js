@@ -9,6 +9,12 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
     function letter(c) { return esc(String(c.name).charAt(0).toUpperCase()); }
+    function typeTag(c) {
+        var t = c.party_type;
+        if (!t) { return ''; }
+        var label = t === 'both' ? 'Customer & Vendor' : (t === 'vendor' ? 'Vendor' : 'Customer');
+        return '<span class="pp-type pp-type-' + t + '">' + label + '</span>';
+    }
 
     function ensurePanel() {
         if (panel) { return; }
@@ -69,6 +75,7 @@
                 '<span class="pp-av">' + letter(c) + '</span>' +
                 '<span class="pp-info"><b>' + esc(c.name) + '</b>' +
                     (c.phone ? '<small>' + esc(c.phone) + '</small>' : '') + '</span>' +
+                typeTag(c) +
             '</div>';
         }).join('');
 

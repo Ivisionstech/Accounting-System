@@ -84,6 +84,7 @@ class VendorController extends Controller
             return [
                 'id' => $v->id,
                 'name' => $v->name,
+                'party_type' => $v->party_type,
                 'company' => $v->company ?? '',
                 'category' => $v->category,
                 'phone' => $v->phone,
@@ -121,11 +122,12 @@ class VendorController extends Controller
             'status' => 'required|in:active,inactive',
             'terms' => 'required|integer|min:0|max:365',
             'balance' => 'nullable|numeric|min:0',
+            'party_type' => 'nullable|in:vendor,both',
         ]);
 
         $data['opening'] = $data['balance'] ?? 0;
         unset($data['balance']);
-
+        $data['party_type'] = $data['party_type'] ?? 'vendor';
         $vendor = Vendor::create($data);
 
         return response()->json(['id' => $vendor->id]);

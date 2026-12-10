@@ -74,7 +74,7 @@
                 '<tbody>' + rows + '</tbody></table>' +
             '<div style="margin-top:12px;text-align:right;color:#64748b;font-size:12px;">Total debit: <b>' + money(totalDebit) + '</b> &nbsp;|&nbsp; Total credit: <b>' + money(totalCredit) + '</b></div>' +
             '<div class="st-close">' + closing + '</div>' +
-            '<div class="st-note">Debit = invoice created. Credit = payment received. Cr = we owe the customer.</div>' +
+           
         '</div>';
     }
 

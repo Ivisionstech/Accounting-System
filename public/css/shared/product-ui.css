@@ -154,3 +154,7 @@
 .pp-text b { font-size: 14px; }
 .pp-item { padding: 10px 12px; }
 .pp-info b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+.pp-type { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: rgba(148, 163, 184, 0.18); color: var(--muted, #64748b); }
+.pp-type-both { background: rgba(15, 118, 110, 0.14); color: #0f766e; }
+.pp-type-vendor { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
