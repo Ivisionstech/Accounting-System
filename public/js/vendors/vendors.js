@@ -48,7 +48,10 @@
     }
 
     function fmtDate(d) {
-        if (typeof formatDate === 'function') { return formatDate(iso(d)); }
+        if (typeof formatDate === 'function') {
+            var isoStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            return formatDate(isoStr);
+        }
         return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
