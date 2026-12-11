@@ -10,6 +10,7 @@
 
 @push('scripts')
 <script src="{{ asset('js/shared/date-filter.js') }}"></script>
+<script src="{{ asset('js/shared/party-statement.js') }}"></script>
 <script src="{{ asset('js/accounts/account-picker.js') }}"></script>
 <script src="{{ asset('js/shared/select-picker.js') }}"></script>
 <script src="{{ asset('js/vendors/vendors.js') }}"></script>
@@ -122,6 +123,7 @@
 
     <div class="vd-side-foot">
         <button type="button" class="vd-btn-ghost" id="vdEditBtn"><i class="fa-regular fa-pen-to-square"></i> Edit</button>
+        <button type="button" class="vd-btn-ghost" id="vdStatementBtn"><i class="fa-solid fa-print"></i> Statement</button>
         <button type="button" class="vd-btn-primary" id="vdPayBtn"><i class="fa-solid fa-money-bill-wave"></i> Record Payment</button>
     </div>
 </aside>

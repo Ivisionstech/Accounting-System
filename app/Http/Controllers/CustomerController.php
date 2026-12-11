@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 use App\Models\Customer;
+use App\Models\Vendor;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -168,12 +169,51 @@ class CustomerController extends Controller
             'limit' => 'required|numeric',
             'opening' => 'required|numeric',
             'notes' => 'nullable|string',
-            'party_type' => 'nullable|in:customer,both',
+            'also_vendor' => 'nullable|boolean',
         ]);
-        $data['party_type'] = $data['party_type'] ?? 'customer';
-        $customer = Customer::create($data);
 
-        return response()->json(['id' => $customer->id]);
+        // "Customer & Vendor" chuna ho to vendor bhi banta hai (sirf unke liye jinke paas Purchases ki ijazat ho)
+        $alsoVendor = !empty($data['also_vendor']) && $request->user()->hasPermission('purchases');
+        unset($data['also_vendor']);
+
+        $data['party_type'] = $alsoVendor ? 'both' : 'customer';
+
+        $vendorId = null;
+
+        $customer = DB::transaction(function () use ($data, $alsoVendor, &$vendorId) {
+            $customer = Customer::create($data);
+
+            if ($alsoVendor) {
+                $vendor = Vendor::create([
+                    'name' => $customer->name,
+                    'category' => 'Raw Material',
+                    'phone' => $this->vendorPhone((string) $customer->phone),
+                    'email' => $customer->email,
+                    'city' => $customer->city,
+                    'address' => $customer->address,
+                    'notes' => $customer->notes,
+                    'status' => 'active',
+                    'terms' => 30,
+                    'opening' => 0,
+                    'party_type' => 'both',
+                    'customer_id' => $customer->id,
+                ]);
+
+                $customer->update(['vendor_id' => $vendor->id]);
+                $vendorId = $vendor->id;
+            }
+
+            return $customer;
+        });
+
+        return response()->json(['id' => $customer->id, 'vendor_id' => $vendorId]);
+    }
+
+    private function vendorPhone(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone);
+
+        return strlen($digits) === 11 ? substr($digits, 0, 4) . '-' . substr($digits, 4) : $phone;
     }
 
     public function update(Request $request, Customer $customer)

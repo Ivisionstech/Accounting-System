@@ -331,6 +331,7 @@ function openPanel(id, keepTab) {
                 '<div class="info-row"><span>Address</span><b>' + esc(c.address || '-') + '</b></div>' +
                 '<div class="info-row"><span>Credit limit</span><b>' + (c.limit ? money(c.limit) : 'Not set') + '</b></div>' +
                 '<div class="info-row"><span>Notes</span><b>' + esc(c.notes || '-') + '</b></div>' +
+                '<div id="linked-box"></div>' +
             '</div>' +
             '<div class="p-pane" id="pane-ledger">' +
                 '<table class="mini-table"><thead><tr><th>Date</th><th>Details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody>' + ledgerRows + '</tbody></table>' +
@@ -345,11 +346,68 @@ function openPanel(id, keepTab) {
             '<button class="btn-ghost" data-pact="payment"><i class="fa-solid fa-money-bill-wave"></i> Receive Payment</button>' +
             '<a class="btn-ghost" href="' + waLink(c) + '" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>' +
             '<button class="btn-ghost" data-pact="statement"><i class="fa-solid fa-print"></i> Statement</button>' +
+            (c.vendor_id ? '<button class="btn-ghost" data-pact="combined"><i class="fa-solid fa-scale-balanced"></i> Combined</button>' : '') +
         '</div>';
 
     showTab(activeTab);
+    loadLinkedVendor(c);
     $('panel').classList.add('show');
     $('overlay').classList.add('show');
+}
+
+// ---------- Vendor bhi ho to uska hisaab isi panel mein (sales + purchase ek jagah) ----------
+function fetchVendors() {
+    return fetch('/vendors/list', { headers: { 'Accept': 'application/json' } })
+        .then(function (res) { if (!res.ok) { throw new Error('no access'); } return res.json(); });
+}
+
+function vendorOf(c, list) {
+    return list.filter(function (v) { return v.id === c.vendor_id; })[0];
+}
+
+function loadLinkedVendor(c) {
+    var box = $('linked-box');
+    if (!box || !c.vendor_id) { return; }
+
+    fetchVendors().then(function (list) {
+        var v = vendorOf(c, list);
+        box = $('linked-box');
+        if (!v || !box || openId !== c.id) { return; }
+
+        var cb = balanceOf(c);
+        var vb = v.balance - v.advance;
+        var net = round2(cb - vb);
+        var netText = net > 0 ? 'They owe us ' + money(net) : (net < 0 ? 'We owe them ' + money(net) : 'Settled');
+
+        var rows = (v.purchases || []).map(function (p) {
+            var cls = p.status === 'Paid' ? 'b-green' : (p.status === 'Partial' ? 'b-amber' : 'b-red');
+            return '<tr><td>' + esc(p.no) + '</td><td>' + esc(fd(p.date)) + '</td><td class="r">' + money(p.amount) + '</td><td class="r"><span class="badge ' + cls + '">' + p.status + '</span></td></tr>';
+        }).join('');
+        if (!rows) { rows = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">No purchases yet.</td></tr>'; }
+
+        box.innerHTML =
+            '<h4 style="margin:18px 0 8px;font-size:13px;">Also a Vendor</h4>' +
+            '<div class="info-row"><span>As customer (we receive)</span><b>' + money(cb) + (cb < 0 ? ' Cr' : '') + '</b></div>' +
+            '<div class="info-row"><span>As vendor (we pay)</span><b>' + money(vb) + (vb < 0 ? ' Adv' : '') + '</b></div>' +
+            '<div class="info-row"><span>Net</span><b>' + netText + '</b></div>' +
+            '<h4 style="margin:18px 0 8px;font-size:13px;">Purchases from this party</h4>' +
+            '<table class="mini-table"><thead><tr><th>No</th><th>Date</th><th class="r">Amount</th><th class="r">Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }).catch(function () { /* Purchases ki ijazat na ho to ye hissa chhup jata hai */ });
+}
+
+function openCombined(c) {
+    fetchVendors().then(function (list) {
+        var v = vendorOf(c, list);
+        if (!v) { toast('Vendor record not found'); return; }
+
+        PartyStatement.open({
+            mode: 'combined',
+            party: { name: c.name, phone: c.phone, city: c.city, address: c.address },
+            subtitle: 'Sales and purchases of this party in one account',
+            opening: (Number(c.opening) || 0) - (Number(v.opening) || 0),
+            ledger: PartyStatement.merge(c.ledger, v.ledger)
+        });
+    }).catch(function () { toast('You need Purchases access to see the combined statement'); });
 }
 
 function showTab(name) {
@@ -377,7 +435,8 @@ function openModal(id) {
     $('f-city').value = c ? c.city : '';
     $('f-address').value = c ? c.address : '';
     $('f-limit').value = c ? c.limit : '';
-    $('f-opening').value = c ? c.opening : '';
+    $('f-opening').value = c ? Math.abs(c.opening) : '';
+    typePicker.set(c && c.opening < 0 ? 'payable' : 'receivable');
     partyPicker.set('customer');
     $('f-party-wrap').style.display = c ? 'none' : '';
     $('f-notes').value = c ? c.notes : '';
@@ -395,7 +454,8 @@ function saveCustomer() {
         return;
     }
 
-    var opening = parseFloat($('f-opening').value) || 0;
+    var amount = Math.abs(parseFloat($('f-opening').value) || 0);
+    var opening = typePicker.get() === 'payable' ? -amount : amount;
 
     var data = {
         name: name, phone: phone,
@@ -415,39 +475,21 @@ function saveCustomer() {
                 closeModal();
                 loadCustomers();
             })
-            .catch(function (err) {
-                $('form-error').textContent = (err && err.message) ? err.message : 'Could not update. Please check the details.';
+            .catch(function () {
+                $('form-error').textContent = 'Could not update. Please check the details.';
             });
     } else {
-        data.party_type = partyPicker.get() === 'both' ? 'both' : 'customer';
+        data.also_vendor = partyPicker.get() === 'both';
         sendJson('POST', '/customers', data)
-            .then(function () {
-                if (partyPicker.get() !== 'both') { return 'customer'; }
-                var digits = phone.replace(/\D/g, '');
-                return sendJson('POST', '/vendors', {
-                    name: name,
-                    company: '',
-                    category: 'Raw Material',
-                    phone: digits.length === 11 ? digits.slice(0, 4) + '-' + digits.slice(4) : phone,
-                    email: data.email,
-                    city: data.city,
-                    address: data.address,
-                    notes: data.notes,
-                    status: 'active',
-                    terms: 30,
-                    balance: 0,
-                    party_type: 'both'
-                }).then(function () { return 'both'; })
-                  .catch(function () { return 'customer-only'; });
-            })
-            .then(function (r) {
-                toast(r === 'both' ? 'Customer and vendor added'
-                    : (r === 'customer-only' ? 'Customer added, but vendor could not be created' : 'New customer added'));
+            .then(function (res) {
+                if (!data.also_vendor) { toast('New customer added'); }
+                else if (res.vendor_id) { toast('Customer and vendor added'); }
+                else { toast('Customer added, but vendor could not be created (no Purchases access)'); }
                 closeModal();
                 loadCustomers();
             })
-            .catch(function (err) {
-                $('form-error').textContent = (err && err.message) ? err.message : 'Could not save. Please check the details.';
+            .catch(function () {
+                $('form-error').textContent = 'Could not save. Please check the details.';
             });
     }
 }
@@ -461,6 +503,7 @@ function runAction(kind, c) {
     if (kind === 'invoice') { window.location.href = '/invoices?customer=' + c.id; }
     else if (kind === 'payment') { openReceive(c); }
     else if (kind === 'statement') { showStatement(c); }
+    else if (kind === 'combined') { openCombined(c); }
 }
 
 // ---------- Receive Payment popup (built here, no blade change needed) ----------
@@ -760,6 +803,16 @@ $('st-cancel').addEventListener('click', closeStatement);
 stModal.addEventListener('click', function (e) { if (e.target === stModal) closeStatement(); });
 
 // ---------- Buttons and clicks ----------
+// ---------- Opening Balance Type ka dropdown ----------
+var typePicker = SelectPicker.create({
+    options: [
+        { value: 'receivable', label: 'Receivable', note: 'Customer owes us', icon: 'fa-solid fa-hand-holding-dollar' },
+        { value: 'payable', label: 'Payable', note: 'We owe customer', icon: 'fa-solid fa-wallet' }
+    ],
+    value: 'receivable'
+});
+$('f-type-box').appendChild(typePicker.el);
+
 // ---------- Party Type: Customer ya Customer + Vendor ----------
 var partyPicker = SelectPicker.create({
     options: [

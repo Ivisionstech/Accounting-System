@@ -10,6 +10,7 @@
 
 @push('scripts')
     <script src="{{ asset('js/shared/date-filter.js') }}"></script>
+    <script src="{{ asset('js/shared/party-statement.js') }}"></script>
     <script src="{{ asset('js/accounts/account-picker.js') }}"></script>
     <script src="{{ asset('js/shared/select-picker.js') }}"></script>
     <script src="{{ asset('js/customers/customers.js') }}"></script>
@@ -101,6 +102,10 @@
             <div><label>City</label><input type="text" id="f-city" placeholder="City"></div>
             <div><label>Credit Limit (<span class="cur-sym">Rs</span>)</label><input type="number" id="f-limit" placeholder="0"></div>
             <div><label>Opening Balance (<span class="cur-sym">Rs</span>)</label><input type="number" id="f-opening" placeholder="0"></div>
+            <div>
+                <label>Opening Balance Type</label>
+                <div id="f-type-box"></div>
+            </div>
             <div id="f-party-wrap">
                 <label>Party Type</label>
                 <div id="f-party-box"></div>

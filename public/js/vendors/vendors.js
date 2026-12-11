@@ -446,6 +446,8 @@
                     : '<span class="vd-quick-btn vd-quick-off"><i class="fa-regular fa-envelope"></i>Email</span>') +
             '</div>' +
 
+            '<div id="vdLinked"></div>' +
+
             '<h4 class="vd-sec">Contact</h4>' +
             '<div class="vd-info">' +
                 '<div class="vd-info-row"><span>Phone</span><b>' + esc(v.phone) + '</b></div>' +
@@ -463,10 +465,74 @@
             '<div class="vd-list">' + paymentHtml + '</div>';
     }
 
+    // ---------- Customer bhi ho to uska hisaab isi panel mein (sales + purchase ek jagah) ----------
+    function custBalance(c) {
+        var b = Number(c.opening) || 0;
+        (c.ledger || []).forEach(function (e) { b += e.debit - e.credit; });
+        return b;
+    }
+
+    function partyInfo(p) { return { name: p.name, phone: p.phone, city: p.city, address: p.address }; }
+
+    function fetchCustomers() {
+        return fetch('/customers/list', { headers: { 'Accept': 'application/json' } })
+            .then(function (res) { if (!res.ok) { throw new Error('no access'); } return res.json(); });
+    }
+
+    function customerOf(v, list) {
+        return list.filter(function (x) { return x.id === v.customer_id; })[0];
+    }
+
+    function loadLinked(v) {
+        if (!$('vdLinked') || !v.customer_id) { return; }
+
+        fetchCustomers().then(function (list) {
+            var c = customerOf(v, list);
+            var box = $('vdLinked');
+            if (!c || !box || !current || current.id !== v.id) { return; }
+
+            var cb = custBalance(c);
+            var vb = v.balance - v.advance;
+            var net = Math.round((cb - vb) * 100) / 100;
+            var netText = net > 0 ? 'They owe us ' + money(net) : (net < 0 ? 'We owe them ' + money(Math.abs(net)) : 'Settled');
+
+            var invoices = (c.invoices || []).slice(-5).reverse().map(function (i) {
+                return '<div class="vd-item">' +
+                    '<div><div class="vd-item-main">' + esc(i.no) + '</div>' +
+                    '<div class="vd-item-sub">' + esc(fmtDate(new Date(i.date + 'T00:00:00'))) + '</div></div>' +
+                    '<div class="vd-item-right"><div class="vd-item-main">' + money(i.amount) + '</div>' +
+                    '<span class="vd-st vd-st-' + String(i.status).toLowerCase() + '">' + i.status + '</span></div>' +
+                '</div>';
+            }).join('') || '<div class="vd-none">No sales invoices yet</div>';
+
+            box.innerHTML =
+                '<h4 class="vd-sec">Also a Customer</h4>' +
+                '<div class="vd-info">' +
+                    '<div class="vd-info-row"><span>As customer (we receive)</span><b>' + money(Math.abs(cb)) + (cb < 0 ? ' Cr' : '') + '</b></div>' +
+                    '<div class="vd-info-row"><span>As vendor (we pay)</span><b>' + money(Math.abs(vb)) + (vb < 0 ? ' Adv' : '') + '</b></div>' +
+                    '<div class="vd-info-row"><span>Net</span><b>' + netText + '</b></div>' +
+                '</div>' +
+                '<button type="button" class="vd-btn-ghost" id="vdCombinedBtn" style="width:100%;justify-content:center;margin-top:10px;"><i class="fa-solid fa-scale-balanced"></i> Combined Statement</button>' +
+                '<h4 class="vd-sec">Sales Invoices</h4>' +
+                '<div class="vd-list">' + invoices + '</div>';
+
+            $('vdCombinedBtn').addEventListener('click', function () {
+                PartyStatement.open({
+                    mode: 'combined',
+                    party: partyInfo(v),
+                    subtitle: 'Sales and purchases of this party in one account',
+                    opening: (Number(c.opening) || 0) - (Number(v.opening) || 0),
+                    ledger: PartyStatement.merge(c.ledger, v.ledger)
+                });
+            });
+        }).catch(function () { /* Sales ki ijazat na ho to ye hissa chhup jata hai */ });
+    }
+
     function openDetail(v) {
         current = v;
         $('vdSideBody').innerHTML = panelHtml(v);
         $('vdSideBody').scrollTop = 0;
+        loadLinked(v);
         $('vdPayBtn').style.display = v.balance > 0 ? '' : 'none';
 
         side.classList.add('open');
@@ -487,6 +553,16 @@
         if (!current) { return; }
         closeDetail();
         openForm(current);
+    });
+
+    $('vdStatementBtn').addEventListener('click', function () {
+        if (!current) { return; }
+        PartyStatement.open({
+            mode: 'vendor',
+            party: partyInfo(current),
+            opening: current.opening || 0,
+            ledger: current.ledger || []
+        });
     });
 
     $('vdPayBtn').addEventListener('click', function () {
@@ -642,28 +718,13 @@
                 .catch(function () { toast('Could not update vendor'); });
         } else {
             data.balance = balance;
-            data.party_type = partyPicker.get() === 'both' ? 'both' : 'vendor';
+            data.also_customer = partyPicker.get() === 'both';
             api('POST', '/vendors', data)
-                .then(function () {
-                    if (partyPicker.get() !== 'both') { return 'vendor'; }
-                    return api('POST', '/customers', {
-                        name: name,
-                        phone: phone,
-                        whatsapp: '',
-                        email: email,
-                        city: data.city,
-                        address: data.address,
-                        limit: 0,
-                        opening: 0,
-                        notes: data.notes,
-                        party_type: 'both'
-                    }).then(function () { return 'both'; })
-                      .catch(function () { return 'vendor-only'; });
-                })
-                .then(function (r) {
+                .then(function (res) {
                     state.page = 1;
-                    toast(r === 'both' ? 'Vendor and customer added'
-                        : (r === 'vendor-only' ? 'Vendor added, but customer could not be created' : 'Vendor added'));
+                    if (!data.also_customer) { toast('Vendor added'); }
+                    else if (res.customer_id) { toast('Vendor and customer added'); }
+                    else { toast('Vendor added, but customer could not be created (no Sales access)'); }
                     closeModal('vdFormModal');
                     loadVendors();
                 })
