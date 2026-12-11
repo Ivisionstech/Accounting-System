@@ -130,7 +130,7 @@
             '<div class="ps-top">' +
                 '<div><div class="ps-co">' + esc(company.name || 'Your Company') + '</div>' +
                     '<div class="ps-small">' + esc(company.address || '') + '<br>' + esc(company.phone || '') + '</div></div>' +
-                '<div><div class="ps-title">' + (mode === 'combined' ? 'COMBINED STATEMENT' : 'STATEMENT') + '</div>' +
+                '<div><div class="ps-title">' + 'STATEMENT' + '</div>' +
                     '<div class="ps-small" style="text-align:right;">Date: ' + esc(fd(today())) + '</div>' +
                     (hasRange ? '<div class="ps-small" style="text-align:right;"><b>Period: ' + esc(range.label) + '</b></div>' : '') +
                 '</div>' +
@@ -155,7 +155,7 @@
             title: 'Statement - ' + ((current.party || {}).name || '') + (r.mode && r.mode !== 'all' ? ' (' + r.label + ')' : '')
         };
         bodyEl.innerHTML = shown.html;
-        titleEl.textContent = current.mode === 'combined' ? 'Combined Statement' : 'Statement';
+        titleEl.textContent = 'Statement';
         filter.setCount(inside, current.ledger.length);
     }
 

@@ -313,8 +313,8 @@ function openPanel(id, keepTab) {
             '<button class="icon-x p-close" id="panel-close"><i class="fa-solid fa-xmark"></i></button>' +
         '</div>' +
         '<div class="p-cards">' +
-            '<div class="p-card"><span>Receivable</span><b class="t-red">' + (b > 0 ? money(b) : money(0)) + '</b></div>' +
-            '<div class="p-card"><span>Payable</span><b class="t-green">' + (b < 0 ? money(b) : money(0)) + '</b></div>' +
+            '<div class="p-card"><span>Receivable</span><b class="t-red" id="card-recv">' + (b > 0 ? money(b) : money(0)) + '</b></div>' +
+            '<div class="p-card"><span>Payable</span><b class="t-green" id="card-pay">' + (b < 0 ? money(b) : money(0)) + '</b></div>' +
             '<div class="p-card"><span>Limit used</span><b>' + (c.limit ? pct + '%' : '-') + '</b></div>' +
         '</div>' +
         '<div class="p-tabs">' +
@@ -346,7 +346,6 @@ function openPanel(id, keepTab) {
             '<button class="btn-ghost" data-pact="payment"><i class="fa-solid fa-money-bill-wave"></i> Receive Payment</button>' +
             '<a class="btn-ghost" href="' + waLink(c) + '" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>' +
             '<button class="btn-ghost" data-pact="statement"><i class="fa-solid fa-print"></i> Statement</button>' +
-            (c.vendor_id ? '<button class="btn-ghost" data-pact="combined"><i class="fa-solid fa-scale-balanced"></i> Combined</button>' : '') +
         '</div>';
 
     showTab(activeTab);
@@ -365,40 +364,69 @@ function vendorOf(c, list) {
     return list.filter(function (v) { return v.id === c.vendor_id; })[0];
 }
 
+// Linked party: ledger tab mein sales + purchases dono ek saath, cards mein net
+function linkedLedgerHtml(c, v) {
+    var entries = PartyStatement.merge(c.ledger, v.ledger);
+    var running = (Number(c.opening) || 0) - (Number(v.opening) || 0);
+    var rows = '';
+
+    if (running !== 0) {
+        rows += '<tr><td>-</td><td>Opening balance</td><td class="r">-</td><td class="r">-</td><td class="r">' + money(running) + (running < 0 ? ' Cr' : '') + '</td></tr>';
+    }
+
+    entries.forEach(function (e) {
+        running += e.debit - e.credit;
+        var tag = e.tag === 'purchase' ? ' <span class="badge b-amber">Purchase</span>' : ' <span class="badge b-green">Sale</span>';
+        rows += '<tr><td>' + esc(fd(e.date)) + '</td>' +
+            '<td>' + esc(e.title || e.desc) + tag + (e.detail ? '<br><small style="color:var(--muted)">' + esc(e.detail) + '</small>' : '') + '</td>' +
+            '<td class="r">' + (e.debit ? money(e.debit) : '-') + '</td>' +
+            '<td class="r">' + (e.credit ? money(e.credit) : '-') + '</td>' +
+            '<td class="r">' + money(running) + (running < 0 ? ' Cr' : '') + '</td></tr>';
+    });
+
+    if (!entries.length) {
+        rows += '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No entries yet.</td></tr>';
+    }
+
+    return '<table class="mini-table"><thead><tr><th>Date</th><th>Details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
 function loadLinkedVendor(c) {
-    var box = $('linked-box');
-    if (!box || !c.vendor_id) { return; }
+    if (!c.vendor_id) { return; }
 
     fetchVendors().then(function (list) {
         var v = vendorOf(c, list);
-        box = $('linked-box');
-        if (!v || !box || openId !== c.id) { return; }
+        if (!v || openId !== c.id || !$('pane-ledger')) { return; }
 
         var cb = balanceOf(c);
         var vb = v.balance - v.advance;
         var net = round2(cb - vb);
         var netText = net > 0 ? 'They owe us ' + money(net) : (net < 0 ? 'We owe them ' + money(net) : 'Settled');
 
-        var rows = (v.purchases || []).map(function (p) {
-            var cls = p.status === 'Paid' ? 'b-green' : (p.status === 'Partial' ? 'b-amber' : 'b-red');
-            return '<tr><td>' + esc(p.no) + '</td><td>' + esc(fd(p.date)) + '</td><td class="r">' + money(p.amount) + '</td><td class="r"><span class="badge ' + cls + '">' + p.status + '</span></td></tr>';
-        }).join('');
-        if (!rows) { rows = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">No purchases yet.</td></tr>'; }
+        // Ledger tab: sales + purchases ek saath
+        $('pane-ledger').innerHTML = linkedLedgerHtml(c, v);
 
-        box.innerHTML =
-            '<h4 style="margin:18px 0 8px;font-size:13px;">Also a Vendor</h4>' +
-            '<div class="info-row"><span>As customer (we receive)</span><b>' + money(cb) + (cb < 0 ? ' Cr' : '') + '</b></div>' +
-            '<div class="info-row"><span>As vendor (we pay)</span><b>' + money(vb) + (vb < 0 ? ' Adv' : '') + '</b></div>' +
-            '<div class="info-row"><span>Net</span><b>' + netText + '</b></div>' +
-            '<h4 style="margin:18px 0 8px;font-size:13px;">Purchases from this party</h4>' +
-            '<table class="mini-table"><thead><tr><th>No</th><th>Date</th><th class="r">Amount</th><th class="r">Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
-    }).catch(function () { /* Purchases ki ijazat na ho to ye hissa chhup jata hai */ });
+        // Upar ke cards: net
+        $('card-recv').textContent = money(net > 0 ? net : 0);
+        $('card-pay').textContent = money(net < 0 ? net : 0);
+
+        // Profile tab: chhota sa hisaab
+        var box = $('linked-box');
+        if (box) {
+            box.innerHTML =
+                '<h4 style="margin:18px 0 8px;font-size:13px;">Also a Vendor</h4>' +
+                '<div class="info-row"><span>As customer (we receive)</span><b>' + money(cb) + (cb < 0 ? ' Cr' : '') + '</b></div>' +
+                '<div class="info-row"><span>As vendor (we pay)</span><b>' + money(vb) + (vb < 0 ? ' Adv' : '') + '</b></div>' +
+                '<div class="info-row"><span>Net</span><b>' + netText + '</b></div>';
+        }
+    }).catch(function () { /* Purchases ki ijazat na ho to customer ka apna ledger hi dikhta hai */ });
 }
 
-function openCombined(c) {
+// Linked party ka Statement: sales + purchases ek hi statement mein (vendor page par bhi bilkul yehi)
+function openLinkedStatement(c) {
     fetchVendors().then(function (list) {
         var v = vendorOf(c, list);
-        if (!v) { toast('Vendor record not found'); return; }
+        if (!v) { showStatement(c); return; }
 
         PartyStatement.open({
             mode: 'combined',
@@ -407,7 +435,7 @@ function openCombined(c) {
             opening: (Number(c.opening) || 0) - (Number(v.opening) || 0),
             ledger: PartyStatement.merge(c.ledger, v.ledger)
         });
-    }).catch(function () { toast('You need Purchases access to see the combined statement'); });
+    }).catch(function () { showStatement(c); });
 }
 
 function showTab(name) {
@@ -502,8 +530,7 @@ function runAction(kind, c) {
 
     if (kind === 'invoice') { window.location.href = '/invoices?customer=' + c.id; }
     else if (kind === 'payment') { openReceive(c); }
-    else if (kind === 'statement') { showStatement(c); }
-    else if (kind === 'combined') { openCombined(c); }
+    else if (kind === 'statement') { if (c.vendor_id) { openLinkedStatement(c); } else { showStatement(c); } }
 }
 
 // ---------- Receive Payment popup (built here, no blade change needed) ----------

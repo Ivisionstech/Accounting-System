@@ -48,10 +48,7 @@
     }
 
     function fmtDate(d) {
-        if (typeof formatDate === 'function') {
-            var isoStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            return formatDate(isoStr);
-        }
+        if (typeof formatDate === 'function') { return formatDate(iso(d)); }
         return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
@@ -499,36 +496,36 @@
             var net = Math.round((cb - vb) * 100) / 100;
             var netText = net > 0 ? 'They owe us ' + money(net) : (net < 0 ? 'We owe them ' + money(Math.abs(net)) : 'Settled');
 
-            var invoices = (c.invoices || []).slice(-5).reverse().map(function (i) {
-                return '<div class="vd-item">' +
-                    '<div><div class="vd-item-main">' + esc(i.no) + '</div>' +
-                    '<div class="vd-item-sub">' + esc(fmtDate(new Date(i.date + 'T00:00:00'))) + '</div></div>' +
-                    '<div class="vd-item-right"><div class="vd-item-main">' + money(i.amount) + '</div>' +
-                    '<span class="vd-st vd-st-' + String(i.status).toLowerCase() + '">' + i.status + '</span></div>' +
-                '</div>';
-            }).join('') || '<div class="vd-none">No sales invoices yet</div>';
-
             box.innerHTML =
                 '<h4 class="vd-sec">Also a Customer</h4>' +
                 '<div class="vd-info">' +
                     '<div class="vd-info-row"><span>As customer (we receive)</span><b>' + money(Math.abs(cb)) + (cb < 0 ? ' Cr' : '') + '</b></div>' +
                     '<div class="vd-info-row"><span>As vendor (we pay)</span><b>' + money(Math.abs(vb)) + (vb < 0 ? ' Adv' : '') + '</b></div>' +
                     '<div class="vd-info-row"><span>Net</span><b>' + netText + '</b></div>' +
-                '</div>' +
-                '<button type="button" class="vd-btn-ghost" id="vdCombinedBtn" style="width:100%;justify-content:center;margin-top:10px;"><i class="fa-solid fa-scale-balanced"></i> Combined Statement</button>' +
-                '<h4 class="vd-sec">Sales Invoices</h4>' +
-                '<div class="vd-list">' + invoices + '</div>';
-
-            $('vdCombinedBtn').addEventListener('click', function () {
-                PartyStatement.open({
-                    mode: 'combined',
-                    party: partyInfo(v),
-                    subtitle: 'Sales and purchases of this party in one account',
-                    opening: (Number(c.opening) || 0) - (Number(v.opening) || 0),
-                    ledger: PartyStatement.merge(c.ledger, v.ledger)
-                });
-            });
+                '</div>';
         }).catch(function () { /* Sales ki ijazat na ho to ye hissa chhup jata hai */ });
+    }
+
+    // Statement: linked party ho to sales + purchases ek hi statement mein (customer page par bhi bilkul yehi)
+    function openStatement(v) {
+        function vendorOnly() {
+            PartyStatement.open({ mode: 'vendor', party: partyInfo(v), opening: v.opening || 0, ledger: v.ledger || [] });
+        }
+
+        if (!v.customer_id) { vendorOnly(); return; }
+
+        fetchCustomers().then(function (list) {
+            var c = customerOf(v, list);
+            if (!c) { vendorOnly(); return; }
+
+            PartyStatement.open({
+                mode: 'combined',
+                party: partyInfo(v),
+                subtitle: 'Sales and purchases of this party in one account',
+                opening: (Number(c.opening) || 0) - (Number(v.opening) || 0),
+                ledger: PartyStatement.merge(c.ledger, v.ledger)
+            });
+        }).catch(vendorOnly);
     }
 
     function openDetail(v) {
@@ -559,13 +556,7 @@
     });
 
     $('vdStatementBtn').addEventListener('click', function () {
-        if (!current) { return; }
-        PartyStatement.open({
-            mode: 'vendor',
-            party: partyInfo(current),
-            opening: current.opening || 0,
-            ledger: current.ledger || []
-        });
+        if (current) { openStatement(current); }
     });
 
     $('vdPayBtn').addEventListener('click', function () {
