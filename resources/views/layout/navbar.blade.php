@@ -10,7 +10,7 @@
     <div class="navbar-right">
         <div class="search-box" id="gsBox">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="gsInput" placeholder="Search everything..." autocomplete="off" aria-label="Search">
+            <input type="text" name="global_search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Search everything...">
             <kbd class="gs-key">/</kbd>
             <div class="gs-panel" id="gsPanel" role="listbox"></div>
         </div>
